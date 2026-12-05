@@ -1,0 +1,9 @@
+# .gitignore (verbindlich; bereits ab Stufe 0 wirksam)
+.env
+secrets/*
+!secrets/.gitkeep
+backups/
+__pycache__/
+*.pyc
+*.dump
+*.sql.bak
