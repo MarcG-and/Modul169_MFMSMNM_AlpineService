@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+
+<!-- Definition der Dokumentsprache: Deutsch (Schweiz) -->
+<html lang="de-CH">
+
+<head>
+  <!-- Zeichencodierung für Umlaute und Sonderzeichen -->
+  <meta charset="UTF-8">
+
+  <!-- Anpassung der Webseite an verschiedene Bildschirmgrössen -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Titel im Browser-Tab -->
+  <title>AlpineService Portal</title>
+
+  <!-- Einbindung der CSS-Datei für das Design -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Einbindung von JavaScript für die API-Kommunikation -->
+  <!-- defer stellt sicher, dass zuerst das HTML geladen wird -->
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+
+  <!-- Kopfbereich der Webseite -->
+  <header>
+    <h1>AlpineService Portal</h1>
+    <p>IT-Support und Ticketverwaltung</p>
+  </header>
+
+  <!-- Hauptbereich der Anwendung -->
+  <main>
+
+    <!-- Abschnitt zur Erstellung eines neuen IT-Tickets -->
+    <section>
+      <h2>Neues Ticket erstellen</h2>
+
+      <!-- Formular zur Erfassung der Ticketdaten -->
+      <form id="ticket-form">
+
+        <!-- Eingabefeld für den Titel -->
+        <!-- Pflichtfeld mit maximal 150 Zeichen -->
+        <label for="title">Titel</label>
+
+        <input
+          type="text"
+          id="title"
+          name="title"
+          maxlength="150"
+          placeholder="Kurze Beschreibung der Störung"
+          required
+        >
+
+        <!-- Pflichtfeld für die Beschreibung des Problems -->
+        <label for="description">Beschreibung</label>
+
+        <textarea
+          id="description"
+          name="description"
+          rows="4"
+          maxlength="2000"
+          placeholder="Beschreiben Sie das Problem"
+          required
+        ></textarea>
+
+        <!-- Schaltfläche zum Absenden des Formulars -->
+        <button type="submit">Ticket erstellen</button>
+
+      </form>
+
+      <!-- Bereich für Erfolgs- und Fehlermeldungen -->
+      <!-- Wird später durch JavaScript aktualisiert -->
+      <p id="message" role="status"></p>
+
+    </section>
+
+    <!-- Abschnitt zur Anzeige vorhandener Tickets -->
+    <section>
+      <h2>Bestehende Tickets</h2>
+
+      <!-- Tabelle zur Darstellung der Daten aus der API -->
+      <table>
+
+        <!-- Definition der Tabellenspalten gemäss API-Vertrag -->
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Titel</th>
+            <th>Beschreibung</th>
+            <th>Status</th>
+            <th>Erstellt am</th>
+          </tr>
+        </thead>
+
+        <!-- Dynamischer Tabelleninhalt -->
+        <!-- Die Tickets werden später durch JavaScript eingefügt -->
+        <tbody id="ticket-list">
+        </tbody>
+
+      </table>
+    </section>
+
+  </main>
+
+  <!-- Fussbereich mit Projektinformationen -->
+  <footer>
+    <p>AlpineService Portal | Modul 169</p>
+  </footer>
+
+</body>
+</html>

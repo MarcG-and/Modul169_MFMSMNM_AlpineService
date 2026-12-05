@@ -1,0 +1,174 @@
+
+/* ==================================================
+   AlpineService Portal
+   Modul 169 - LB3
+   Gestaltung der Weboberfläche
+   ================================================== */
+
+
+/* Box-Modell für alle HTML-Elemente vereinheitlichen.
+   Rahmen und Innenabstände werden in die Breite eingerechnet. */
+* {
+  box-sizing: border-box;
+}
+
+
+/* Grundlegende Gestaltung der gesamten Webseite */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background-color: #f1f5f9;
+  color: #1e293b;
+}
+
+
+/* ==================================================
+   Kopfbereich
+   ================================================== */
+
+/* Dunkler Hintergrund mit weisser Schrift */
+header {
+  background-color: #1e293b;
+  color: white;
+  padding: 24px;
+}
+
+/* Standardabstand der Hauptüberschrift entfernen */
+header h1 {
+  margin: 0;
+}
+
+/* Unteren Abstand des Untertitels entfernen */
+header p {
+  margin-bottom: 0;
+}
+
+
+/* ==================================================
+   Hauptbereich
+   ================================================== */
+
+/* Inhalt zentrieren und maximale Breite begrenzen */
+main {
+  max-width: 1000px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+/* Einzelne Abschnitte als weisse Karten darstellen */
+section {
+  background-color: white;
+  padding: 24px;
+  margin-bottom: 24px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px #00000015;
+  overflow-x: auto;
+}
+
+/* Oberen Standardabstand der Abschnittstitel entfernen */
+h2 {
+  margin-top: 0;
+}
+
+
+/* ==================================================
+   Ticketformular
+   ================================================== */
+
+/* Beschriftungen oberhalb der Eingabefelder anzeigen */
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+/* Einheitliche Gestaltung der Eingabefelder */
+input,
+textarea {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font: inherit;
+}
+
+/* Das Beschreibungsfeld darf nur vertikal vergrössert werden */
+textarea {
+  resize: vertical;
+}
+
+
+/* ==================================================
+   Schaltfläche
+   ================================================== */
+
+/* Gestaltung der Schaltfläche zum Erstellen eines Tickets */
+button {
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Farbe ändern, wenn sich der Mauszeiger
+   über der Schaltfläche befindet */
+button:hover {
+  background-color: #1d4ed8;
+}
+
+
+/* ==================================================
+   Tickettabelle
+   ================================================== */
+
+/* Tabelle über die gesamte verfügbare Breite anzeigen */
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+/* Gestaltung der Tabellenüberschriften und Datenzellen */
+th,
+td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+/* Tabellenkopf optisch vom Tabelleninhalt unterscheiden */
+th {
+  background-color: #f1f5f9;
+}
+
+
+/* ==================================================
+   Statusmeldungen
+   ================================================== */
+
+/* Erfolgs- und Fehlermeldungen hervorheben */
+#message {
+  font-weight: bold;
+}
+
+
+/* ==================================================
+   Fussbereich
+   ================================================== */
+
+/* Projektinformationen zentriert anzeigen */
+footer {
+  text-align: center;
+  color: #64748b;
+  padding: 20px;
+}
+/* Deaktivierte Schaltfläche während einer API-Anfrage.
+   Verhindert das mehrfache Absenden eines Tickets. */
+button:disabled {
+  background-color: #94a3b8;
+  cursor: not-allowed;
+}
