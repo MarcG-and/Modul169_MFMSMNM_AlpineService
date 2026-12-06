@@ -393,11 +393,11 @@ Datum, Uhrzeit, Commit-SHA und endgültige
 Testergebnisse werden bei der Übergabe
 im Arbeitsjournal eingetragen.
 
-## 5. API
+## 6. API
 
 Verantwortlich: Martin Reisbacher · Branch `feature/api`
 
-### 5.1 Zielsetzung
+### 6.1 Zielsetzung
 
 Die API ersetzt die temporäre Test-API (`tests/web_mock.py`) durch eine echte
 Flask-Anwendung mit PostgreSQL-Anbindung. Der API-Vertrag aus dem Konzept
@@ -424,7 +424,7 @@ Versionen mit, und aus dem offiziellen Docker-Repository für 26.04 wurde die
 aktuelle Compose-Version installiert. Die Container bringen ihre eigenen
 Basis-Images mit, die Abweichungen betreffen nur die Host-Werkzeuge.
 
-### 5.2 Dateistruktur
+### 6.2 Dateistruktur
 
 | Datei | Inhalt |
 | --- | --- |
@@ -433,7 +433,7 @@ Basis-Images mit, die Abweichungen betreffen nur die Host-Werkzeuge.
 | `api/app.py` | Endpunkte, Validierung, Fehlerbehandlung, DB-Zugriff |
 | `tests/api_fixture.sql` | Nur Entwicklungstest: Rolle `alpineuser` mit Dev-Passwort, Schema und Rechte gemäss Kap. 6 des Konzepts |
 
-### 5.3 Endpunkte und Statuscodes
+### 6.3 Endpunkte und Statuscodes
 
 | Methode / Pfad | Erfolg | Beschreibung |
 | --- | --- | --- |
@@ -462,7 +462,7 @@ Antwort (`201`, ebenso jedes Element von `GET`):
 | `503` | `{"error":"database_unavailable"}` | DB nicht erreichbar oder Secret nicht lesbar |
 | `500` | `{"error":"internal_error"}` | Unerwarteter Fehler, Details nur im Container-Log |
 
-### 5.4 Validierungsregeln
+### 6.4 Validierungsregeln
 
 - Der Body muss ein JSON-Objekt mit genau den Feldern `title` und `description` sein.
 - Beide Werte müssen Strings sein und werden vor der Prüfung getrimmt.
@@ -471,7 +471,7 @@ Antwort (`201`, ebenso jedes Element von `GET`):
 - `id`, `status` und `created_at` erzeugt die Datenbank. `created_at` wird
   als UTC im Format `YYYY-MM-DDTHH:MM:SSZ` ausgegeben.
 
-### 5.5 Datenbankanbindung
+### 6.5 Datenbankanbindung
 
 Die API liest ihre Verbindungsdaten ausschliesslich aus Umgebungsvariablen:
 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` und `DB_PASSWORD_FILE`. Das
@@ -489,7 +489,7 @@ Passwort steht nur in der Secret-Datei und wird nie geloggt.
 - Clients erhalten keine SQL-Details, Passwörter oder Stacktraces. Gunicorn
   schreibt Logs auf stdout/stderr (`docker logs alpine-api-dev`).
 
-### 5.6 Temporäre Testumgebung (aus der Repo-Wurzel)
+### 6.6 Temporäre Testumgebung (aus der Repo-Wurzel)
 
 ```bash
 docker network create alpine-dev   # falls noch nicht vorhanden
@@ -515,7 +515,7 @@ docker run -d --name alpine-web-dev --network alpine-dev \
 `secrets/dev_password` ist durch `.gitignore` ausgeschlossen und wird nie
 committed.
 
-### 5.7 Testbefehle
+### 6.7 Testbefehle
 
 ```bash
 mkdir -p evidence
@@ -549,7 +549,7 @@ BASE=http://127.0.0.1:8080
 } 2>&1 | tee evidence/A03.txt
 ```
 
-### 5.8 Testprotokoll
+### 6.8 Testprotokoll
 
 | ID / Datum / Person | Befehl / Soll | Ist / Status / Beleg |
 | --- | --- | --- |
@@ -557,7 +557,7 @@ BASE=http://127.0.0.1:8080
 | A02 / 06.12.2026 / Martin | POST gültig → `201` mit 5 Feldern; GET → `200` sortiert; leerer Titel, falscher Typ, Zusatzfeld → `400`; DELETE → `405` | POST `201` mit `id`, `title`, `description`, `status: open`, `created_at` (`…Z`); GET `200` mit Liste; drei ungültige POSTs je `400 invalid_input`; DELETE `405` mit `Allow`-Header / BESTANDEN / [A02.txt](evidence/A02.txt) |
 | A03 / 06.12.2026 / Martin | DB gestoppt → `503 {"error":"database_unavailable"}` für Health und Tickets; nach Start → `200` | DB gestoppt: Health und Tickets je `503 database_unavailable`; nach Start `200 {"status":"ok"}` und Ticket-Liste unverändert vorhanden / BESTANDEN / [A03.txt](evidence/A03.txt) |
 
-### 5.9 Testumgebung entfernen
+### 6.9 Testumgebung entfernen
 
 ```bash
 docker rm -f alpine-web-dev alpine-api-dev alpine-db-fixture
@@ -567,7 +567,7 @@ rm -f secrets/dev_password
 
 Keine pauschalen `prune`-Befehle auf gemeinsam genutzten Hosts.
 
-### 5.10 Übergabe
+### 6.10 Übergabe
 
 **Absender:** Martin Reisbacher · **Empfänger:** Marko Strainovic
 
@@ -578,7 +578,5 @@ API-Vertrag weiterhin funktioniert.
 
 Offene Punkte:
 
-- README-Nummerierung bewusst abweichend vom Konzept: Web = Kapitel 4,
-  API = Kapitel 5 (Entscheid Martin, im Team bestätigen).
 - Datum, Uhrzeit, Commit-SHA und Testergebnisse werden bei der Übergabe im
   Arbeitsjournal eingetragen.
