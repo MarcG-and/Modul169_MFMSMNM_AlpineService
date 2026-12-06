@@ -553,9 +553,9 @@ BASE=http://127.0.0.1:8080
 
 | ID / Datum / Person | Befehl / Soll | Ist / Status / Beleg |
 | --- | --- | --- |
-| A01 / offen / Martin | Build OK, Prozess `uid=10001`, `GET /api/health` → `200 {"status":"ok"}` | noch nicht durchgeführt / OFFEN / [A01.txt](evidence/A01.txt) |
-| A02 / offen / Martin | POST gültig → `201` mit 5 Feldern; GET → `200` sortiert; leerer Titel, falscher Typ, Zusatzfeld → `400`; DELETE → `405` | noch nicht durchgeführt / OFFEN / [A02.txt](evidence/A02.txt) |
-| A03 / offen / Martin | DB gestoppt → `503 {"error":"database_unavailable"}` für Health und Tickets; nach Start → `200` | noch nicht durchgeführt / OFFEN / [A03.txt](evidence/A03.txt) |
+| A01 / 06.12.2026 / Martin | Build OK, Prozess `uid=10001`, `GET /api/health` → `200 {"status":"ok"}` | Build OK, `uid=10001 gid=10001`, über NGINX `HTTP/1.1 200` mit `{"status":"ok"}` / BESTANDEN / [A01.txt](evidence/A01.txt) |
+| A02 / 06.12.2026 / Martin | POST gültig → `201` mit 5 Feldern; GET → `200` sortiert; leerer Titel, falscher Typ, Zusatzfeld → `400`; DELETE → `405` | POST `201` mit `id`, `title`, `description`, `status: open`, `created_at` (`…Z`); GET `200` mit Liste; drei ungültige POSTs je `400 invalid_input`; DELETE `405` mit `Allow`-Header / BESTANDEN / [A02.txt](evidence/A02.txt) |
+| A03 / 06.12.2026 / Martin | DB gestoppt → `503 {"error":"database_unavailable"}` für Health und Tickets; nach Start → `200` | DB gestoppt: Health und Tickets je `503 database_unavailable`; nach Start `200 {"status":"ok"}` und Ticket-Liste unverändert vorhanden / BESTANDEN / [A03.txt](evidence/A03.txt) |
 
 ### 5.9 Testumgebung entfernen
 
