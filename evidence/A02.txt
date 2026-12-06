@@ -1,0 +1,73 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    142 100    101 100     41   5648   2293                              0100    142 100    101 100     41   5633   2286                              0100    142 100    101 100     41   5617   2280                              0
+HTTP/1.1 201 CREATED
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 101
+Connection: keep-alive
+
+{"id":1,"title":"Test","description":"API-Test","status":"open","created_at":"2026-12-06T16:26:38Z"}
+
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100    103 100    103   0      0   5947      0                              0100    103 100    103   0      0   5922      0                              0100    103 100    103   0      0   5909      0                              0
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 103
+Connection: keep-alive
+
+[{"id":1,"title":"Test","description":"API-Test","status":"open","created_at":"2026-12-06T16:26:38Z"}]
+
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     60 100     26 100     34  17437  22803                              0100     60 100     26 100     34  16581  21683                              0100     60 100     26 100     34  16179  21157                              0
+HTTP/1.1 400 BAD REQUEST
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+
+{"error":"invalid_input"}
+
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     60 100     26 100     34  10703  13997                              0100     60 100     26 100     34   9973  13041                              0100     60 100     26 100     34   9800  12815                              0
+HTTP/1.1 400 BAD REQUEST
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+
+{"error":"invalid_input"}
+
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     75 100     26 100     49  16634  31349                              0100     75 100     26 100     49  16169  30472                              0100     75 100     26 100     49  15738  29661                              0
+HTTP/1.1 400 BAD REQUEST
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 26
+Connection: keep-alive
+
+{"error":"invalid_input"}
+
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0100     31 100     31   0      0  16729      0                              0100     31 100     31   0      0  16112      0                              0100     31 100     31   0      0  15776      0                              0
+HTTP/1.1 405 METHOD NOT ALLOWED
+Server: nginx
+Date: Sun, 06 Dec 2026 16:26:38 GMT
+Content-Type: application/json
+Content-Length: 31
+Connection: keep-alive
+Allow: HEAD, GET, OPTIONS, POST
+
+{"error":"method_not_allowed"}
+
