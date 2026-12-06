@@ -57,11 +57,11 @@ Jeder Übergabeeintrag enthält Datum und Uhrzeit, Name, Commit-SHA,
 liegen noch keine Testergebnisse vor.
 
 
-## 4. Web / Reverse Proxy
+## 5. Web / Reverse Proxy
 
 **Verantwortlich:** Francesco Messina
 
-### 4.1 Zielsetzung
+### 5.1 Zielsetzung
 
 Der Web-Service stellt die Benutzeroberfläche des
 AlpineService Portals bereit.
@@ -73,7 +73,7 @@ in einer Tabelle anzeigen.
 NGINX übernimmt gleichzeitig die Funktion eines
 Webservers und eines Reverse Proxys.
 
-### 4.2 Entwicklungsumgebung
+### 5.2 Entwicklungsumgebung
 
 | Komponente | Version / Technologie |
 | --- | --- |
@@ -91,7 +91,7 @@ Die Entwicklungsumgebung verwendet Ubuntu Desktop.
 Die gemeinsame Zielumgebung wird durch die Gruppe
 abschliessend festgelegt.
 
-### 4.3 Dateistruktur
+### 5.3 Dateistruktur
 
 | Datei | Funktion |
 | --- | --- |
@@ -105,7 +105,7 @@ abschliessend festgelegt.
 Die wichtigsten Quellcodeblöcke sind kommentiert,
 damit ihre Funktion nachvollziehbar ist.
 
-### 4.4 Technische Konfiguration
+### 5.4 Technische Konfiguration
 
 | Parameter | Wert |
 | --- | --- |
@@ -126,7 +126,7 @@ damit ihre Funktion nachvollziehbar ist.
 | Vorgesehenes CPU-Limit | 0.25 |
 | Vorgesehenes RAM-Limit | 64 MiB |
 
-### 4.5 Funktionsweise und Datenfluss
+### 5.5 Funktionsweise und Datenfluss
 
 NGINX liefert die statischen HTML-, CSS- und
 JavaScript-Dateien an den Browser aus.
@@ -141,7 +141,7 @@ Der Browser kommuniziert ausschliesslich mit
 dem Webserver. Ein direkter Zugriff auf die
 API oder Datenbank ist nicht erforderlich.
 
-### 4.6 API-Schnittstellen
+### 5.6 API-Schnittstellen
 
 | Methode | Endpoint | Funktion |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ Beispiel einer erfolgreichen API-Antwort:
 }
 ```
 
-### 4.7 Sicherheitsmassnahmen
+### 5.7 Sicherheitsmassnahmen
 
 Folgende Sicherheitsmassnahmen wurden umgesetzt:
 
@@ -195,7 +195,7 @@ Folgende Sicherheitsmassnahmen wurden umgesetzt:
 Der Titel ist auf 150 Zeichen und die Beschreibung
 auf 2000 Zeichen begrenzt.
 
-### 4.8 Web-Image erstellen
+### 5.8 Web-Image erstellen
 
 Alle folgenden Befehle werden aus dem
 Repository-Hauptverzeichnis ausgeführt.
@@ -204,7 +204,7 @@ Repository-Hauptverzeichnis ausgeführt.
 docker build -t alpine-web:dev web
 ```
 
-### 4.9 Temporäre Testumgebung
+### 5.9 Temporäre Testumgebung
 
 Für unabhängige Funktionstests wurde eine
 temporäre Python-Test-API implementiert.
@@ -240,7 +240,7 @@ docker run -d \
 Die Weboberfläche ist anschliessend unter
 http://localhost:8080 erreichbar.
 
-### 4.10 Technische Testbefehle
+### 5.10 Technische Testbefehle
 
 Containerstatus überprüfen:
 
@@ -299,7 +299,7 @@ API wiederherstellen:
 docker start alpine-mock
 ```
 
-### 4.11 Testprotokoll
+### 5.11 Testprotokoll
 
 | Test-ID | Prüfung | Soll-Ergebnis | Nachweis |
 | --- | --- | --- | --- |
@@ -308,7 +308,7 @@ docker start alpine-mock
 | W03-A | API-Ausfall | HTTP 502, Fehlermeldung sichtbar | [W03-api-down.png](evidence/W03-api-down.png) |
 | W03-B | XSS-Schutz | HTML-Tags werden als Text angezeigt | [W03.png](evidence/W03.png) |
 
-### 4.12 Testnachweise
+### 5.12 Testnachweise
 
 #### W01 – Build und HTTP
 
@@ -334,7 +334,7 @@ Der Webserver-Healthcheck liefert HTTP 200 OK.
 
 ![XSS-Sicherheitstest](evidence/W03.png)
 
-### 4.13 Einschränkungen
+### 5.13 Einschränkungen
 
 Die temporäre Test-API dient ausschliesslich
 der Entwicklung und den Funktionstests.
@@ -353,7 +353,7 @@ Die endgültigen Ressourcenlimits und automatischen
 Container-Healthchecks werden in Docker Compose
 definiert und gemeinsam getestet.
 
-### 4.14 Testumgebung entfernen
+### 5.14 Testumgebung entfernen
 
 Nach Abschluss der Entwicklungstests können
 die temporären Container und das Netzwerk
@@ -367,7 +367,7 @@ docker network rm alpine-dev
 Der Quellcode und die Testnachweise bleiben
 im Repository erhalten.
 
-### 4.15 Übergabe
+### 5.15 Übergabe
 
 **Absender:** Francesco Messina
 
