@@ -924,3 +924,105 @@ Offene Punkte:
 
 - Datum, Uhrzeit, Commit-SHA und Testergebnisse werden bei der Übergabe im
   Arbeitsjournal eingetragen.
+
+## 7. Datenbank
+
+Verantwortlich: Marko Strainovic · Branch `feature/database`
+
+### 7.1 Dateien
+
+| Datei | Inhalt |
+| --- | --- |
+| `db/Dockerfile` | `FROM postgres:16-alpine` (offizielles Image, fester Release-Zweig, kein `latest`), kopiert `init.sql` nach `/opt/alpine/` und `init.sh` nach `/docker-entrypoint-initdb.d/10-init.sh`. Keine Passwörter im Image. |
+| `db/init.sh` | Liest `/run/secrets/db_app_password`, erstellt die Rolle `alpineuser` (LOGIN, kein Superuser/CREATEDB/CREATEROLE) über eine psql-Variable (`\getenv`, `:'app_password'`), führt `init.sql` aus und vergibt die Rechte. Kein `set -x`, kein Echo des Passworts. |
+| `db/init.sql` | Tabelle `public.tickets` (id, title, description, status, created_at) mit CHECK-Regeln gemäss Konzept Kap. 6. Keine Demo-Daten. |
+
+### 7.2 Rechte, Authentifizierung, Persistenz
+
+- `alpineuser` darf nur `SELECT` und `INSERT` auf `public.tickets` und `USAGE` auf der Sequenz. Kein `UPDATE`, `DELETE` oder DDL. `REVOKE CREATE ON SCHEMA public FROM PUBLIC`.
+- Admin `postgres` nur für Initialisierung, Backup und Restore.
+- Passwort-Authentifizierung (scram-sha-256) für alle TCP-Verbindungen, auch über `127.0.0.1`.
+- Daten im Volume `db-data` → `/var/lib/postgresql/data`. `init.sh`/`init.sql` laufen nur beim ersten Start mit leerem Volume.
+- Der PostgreSQL-Prozess läuft als `postgres` (UID 70). Nachweis: `docker top` bzw. `docker compose top db`.
+- Basis-Image: `postgres@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d` (16.16, gezogen am 06.12.2026).
+
+**Entscheid (nicht wörtlich im Konzept):** Im `db/Dockerfile` steht zusätzlich `ENV POSTGRES_INITDB_ARGS="--auth-host=scram-sha-256"`. Grund: Das offizielle Image erlaubt sonst Verbindungen über `127.0.0.1` ohne Passwort (`trust`). Das Konzept verlangt "kein trust für TCP". Nachweis: falsches Passwort wird abgelehnt (D01).
+
+**Achtung:** Secret-Dateien nie neu erzeugen, solange das Volume existiert. Die Rolle `alpineuser` behält sonst das alte Passwort, und die API kann sich nicht mehr anmelden.
+
+### 7.3 Isolierter Test (vor Compose, aus der Repo-Wurzel)
+
+```bash
+mkdir -p secrets evidence; chmod 0700 secrets
+(umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/db_admin_password; \
+ openssl rand -hex 32 | tr -d '\n' > secrets/db_app_password)
+chmod 0444 secrets/db_admin_password secrets/db_app_password
+docker network create alpine-dev
+docker volume create alpine-dev-db-data
+docker build -t alpine-db:dev db
+docker run -d --name alpine-db-dev --network alpine-dev --network-alias db \
+  -e POSTGRES_DB=alpineservice -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD_FILE=/run/secrets/db_admin_password \
+  -v "$PWD/secrets/db_admin_password:/run/secrets/db_admin_password:ro" \
+  -v "$PWD/secrets/db_app_password:/run/secrets/db_app_password:ro" \
+  -v alpine-dev-db-data:/var/lib/postgresql/data alpine-db:dev
+```
+
+Die Secret-Dateien brauchen `0444`, weil PostgreSQL und `init.sh` als User `postgres` (UID 70) laufen. Der Ordner `secrets/` bleibt `0700`.
+
+Integration: API und Web wie Kap. 6.6 starten, aber die API mountet `secrets/db_app_password` (nicht `dev_password`).
+
+### 7.4 Testprotokoll
+
+| ID / Datum / Person | Befehl / Soll | Ist / Status / Beleg |
+| --- | --- | --- |
+| D01 / 06.12.2026 / Marko | psql als `alpineuser` via TCP (`-h 127.0.0.1`): SELECT und INSERT erlaubt; UPDATE verweigert; falsches Passwort abgelehnt | `current_user = alpineuser`; INSERT mit `status = open`; SELECT ok; UPDATE `permission denied for table tickets`; falsches Passwort `password authentication failed` / BESTANDEN / [D01.txt](evidence/D01.txt) |
+| D02 / 06.12.2026 / Marko | Ticket bleibt nach `docker restart` und nach Neuerstellung des Containers mit gleichem Volume; Integration Web → API → DB | Tickets `D01 Test` und `D02 Persistenz` in beiden Fällen vorhanden; über NGINX `GET /api/health` 200, `POST /api/tickets` 201 (id 3), `GET /api/tickets` 200 mit 3 Tickets; Weboberfläche zeigt alle 3 Tickets / BESTANDEN / [D02.txt](evidence/D02.txt), [D02-web.png](evidence/D02-web.png) |
+| D03 / 06.12.2026 / Marko | Dump (`pg_dump -Fc`), Restore in `alpine_restore_test`, Ticketanzahl vergleichen | Backup vorhanden; vorher 2 Tickets, nach Restore 2 Tickets; Testdatenbank danach entfernt / BESTANDEN / [D03.txt](evidence/D03.txt) |
+
+### 7.5 Übergabe
+
+**Absender:** Marko Strainovic · **Empfänger:** Marc Greub
+
+Übergeben werden das finale DB-Image (`db/`), Schema, Rechte, Backup/Restore (Kap. 13) und D01–D03. Für Compose (Saathujan) passt der `db`-Block aus Konzept Kap. 14 ohne Änderung.
+
+Offene Punkte:
+
+- S01/S02 (Netz, Rechte) am finalen Compose-Stack prüfen (Marc, Saathujan).
+- D02/D03 nach Compose mit `docker compose exec -T db` wiederholen.
+
+## 13. Backup/Restore
+
+Verantwortlich: Marko Strainovic. Alle Befehle aus der Repo-Wurzel. Backups bleiben lokal in `backups/` und werden nicht committet (`.gitignore`).
+
+### 13.1 Backup
+
+```bash
+mkdir -p backups; chmod 0700 backups
+(umask 077; docker compose exec -T db pg_dump -U postgres -d alpineservice -Fc > backups/alpineservice.dump)
+test -s backups/alpineservice.dump
+docker compose exec -T db pg_restore -l < backups/alpineservice.dump
+```
+
+### 13.2 Restore-Test (separate Datenbank)
+
+Vorher Ticketanzahl dokumentieren. Die laufende DB wird nicht überschrieben.
+
+```bash
+docker compose exec -T db createdb -U postgres alpine_restore_test
+docker compose exec -T db pg_restore -U postgres --exit-on-error -d alpine_restore_test < backups/alpineservice.dump
+docker compose exec -T db psql -U postgres -d alpine_restore_test -c "SELECT count(*) FROM public.tickets;"
+docker compose exec -T db dropdb -U postgres alpine_restore_test
+```
+
+### 13.3 Vollständige Wiederherstellung bei Datenverlust
+
+Ziel und Backup vorher prüfen.
+
+```bash
+docker compose stop web api
+docker compose exec -T db pg_restore -U postgres --clean --if-exists --exit-on-error -d alpineservice < backups/alpineservice.dump
+docker compose start api web
+```
+
+Danach Abnahmetest wiederholen (`/api/health`, Ticketliste).
