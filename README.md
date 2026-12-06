@@ -392,3 +392,193 @@ Offene Punkte:
 Datum, Uhrzeit, Commit-SHA und endgültige
 Testergebnisse werden bei der Übergabe
 im Arbeitsjournal eingetragen.
+
+## 5. API
+
+Verantwortlich: Martin Reisbacher · Branch `feature/api`
+
+### 5.1 Zielsetzung
+
+Die API ersetzt die temporäre Test-API (`tests/web_mock.py`) durch eine echte
+Flask-Anwendung mit PostgreSQL-Anbindung. Der API-Vertrag aus dem Konzept
+(Kap. 5) bleibt unverändert, damit die Weboberfläche ohne Anpassung
+funktioniert.
+
+Entwicklungsumgebung Martin (Prüfwerte gemäss Konzept Kap. 3, erfasst am
+06.12.2026, VMware Workstation Pro, x86_64/amd64). In Klammern steht die
+gemeinsame Referenz, wo der Ist-Wert abweicht.
+
+- [X] Ubuntu Desktop 26.04.1 LTS mit GUI eingerichtet (Referenz: 24.04 LTS – Abweichung)
+- [X] Docker Engine 29.10.1 installiert (entspricht Referenz)
+- [X] Docker Compose 5.8.1 installiert (Referenz: V2.40.3 – Abweichung)
+- [X] Git 2.53.0 installiert (Referenz: 2.43.0 – Abweichung)
+- [X] curl 8.18.0 und OpenSSL 3.5.5 geprüft (Referenz: 8.5.0 / 3.0.13 – Abweichung)
+- [X] Persönliche Git-Identität für das Projekt eingerichtet
+- [X] AlpineService-Repository lokal geklont
+- [X] Docker mit hello-world getestet
+- [X] TCP-Port 8080 ist frei
+
+Begründung der Abweichungen: Es war kein Installationsabbild für Ubuntu
+24.04 verfügbar. Ubuntu 26.04.1 liefert Git, curl und OpenSSL in neueren
+Versionen mit, und aus dem offiziellen Docker-Repository für 26.04 wurde die
+aktuelle Compose-Version installiert. Die Container bringen ihre eigenen
+Basis-Images mit, die Abweichungen betreffen nur die Host-Werkzeuge.
+
+### 5.2 Dateistruktur
+
+| Datei | Inhalt |
+| --- | --- |
+| `api/Dockerfile` | `python:3.12-slim-bookworm`, `WORKDIR /app`, Benutzer `10001:10001`, Start mit Gunicorn auf `0.0.0.0:5000` (1 Worker, 2 Threads, Timeout 15 s), kein Debugmodus |
+| `api/requirements.txt` | `Flask==3.1.2`, `gunicorn==23.0.0`, `psycopg[binary]==3.2.10` |
+| `api/app.py` | Endpunkte, Validierung, Fehlerbehandlung, DB-Zugriff |
+| `tests/api_fixture.sql` | Nur Entwicklungstest: Rolle `alpineuser` mit Dev-Passwort, Schema und Rechte gemäss Kap. 6 des Konzepts |
+
+### 5.3 Endpunkte und Statuscodes
+
+| Methode / Pfad | Erfolg | Beschreibung |
+| --- | --- | --- |
+| `GET /api/tickets` | `200`, JSON-Array | Alle Tickets nach `id` aufsteigend, leer `[]` |
+| `POST /api/tickets` | `201`, JSON-Objekt | Erstellt ein Ticket und gibt das gespeicherte Objekt zurück |
+| `GET /api/health` | `200`, `{"status":"ok"}` | Führt `SELECT 1` mit der Anwendungsrolle aus |
+
+Anfrage (`Content-Type: application/json`):
+
+```json
+{"title":"Drucker offline","description":"Büro 1"}
+```
+
+Antwort (`201`, ebenso jedes Element von `GET`):
+
+```json
+{"id":1,"title":"Drucker offline","description":"Büro 1","status":"open","created_at":"2026-12-05T12:00:00Z"}
+```
+
+| Code | Antwort | Auslöser |
+| --- | --- | --- |
+| `400` | `{"error":"invalid_input"}` | Ungültiges JSON, kein Objekt, andere Felder als `title`/`description`, falscher Typ, leer oder zu lang nach dem Trimmen |
+| `404` | `{"error":"not_found"}` | Unbekannter Pfad |
+| `405` | `{"error":"method_not_allowed"}` | z. B. `DELETE /api/tickets`, `POST /api/health` |
+| `413` | `{"error":"payload_too_large"}` | Request grösser als 16 KiB (NGINX liefert davor bereits ein eigenes 413) |
+| `503` | `{"error":"database_unavailable"}` | DB nicht erreichbar oder Secret nicht lesbar |
+| `500` | `{"error":"internal_error"}` | Unerwarteter Fehler, Details nur im Container-Log |
+
+### 5.4 Validierungsregeln
+
+- Der Body muss ein JSON-Objekt mit genau den Feldern `title` und `description` sein.
+- Beide Werte müssen Strings sein und werden vor der Prüfung getrimmt.
+- `title`: 1–150 Zeichen, `description`: 1–2000 Zeichen (nach dem Trimmen).
+- NUL-Zeichen werden abgelehnt, weil PostgreSQL sie in Text nicht speichert.
+- `id`, `status` und `created_at` erzeugt die Datenbank. `created_at` wird
+  als UTC im Format `YYYY-MM-DDTHH:MM:SSZ` ausgegeben.
+
+### 5.5 Datenbankanbindung
+
+Die API liest ihre Verbindungsdaten ausschliesslich aus Umgebungsvariablen:
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` und `DB_PASSWORD_FILE`. Das
+Passwort steht nur in der Secret-Datei und wird nie geloggt.
+
+- Pro Anfrage eine Verbindung mit `connect_timeout=3`; nach `commit` bzw.
+  `rollback` wird sie geschlossen.
+- Alle Abfragen sind parametrisiert (`%s`), Benutzereingaben werden nie in SQL
+  eingesetzt:
+  - `SELECT id, title, description, status, created_at FROM public.tickets ORDER BY id ASC`
+  - `INSERT INTO public.tickets (title, description) VALUES (%s, %s) RETURNING id, title, description, status, created_at`
+  - `SELECT 1` (Health)
+- Die Rolle `alpineuser` braucht nur `SELECT` und `INSERT` auf
+  `public.tickets` sowie `USAGE` auf der Sequenz.
+- Clients erhalten keine SQL-Details, Passwörter oder Stacktraces. Gunicorn
+  schreibt Logs auf stdout/stderr (`docker logs alpine-api-dev`).
+
+### 5.6 Temporäre Testumgebung (aus der Repo-Wurzel)
+
+```bash
+docker network create alpine-dev   # falls noch nicht vorhanden
+docker run -d --name alpine-db-fixture --network alpine-dev --network-alias db \
+  -e POSTGRES_DB=alpineservice -e POSTGRES_PASSWORD=dev-only-admin \
+  postgres:16-alpine
+until docker exec alpine-db-fixture pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
+docker exec -i alpine-db-fixture psql -v ON_ERROR_STOP=1 -U postgres \
+  -d alpineservice < tests/api_fixture.sql
+mkdir -p secrets; printf %s dev-only-app > secrets/dev_password
+chmod 0444 secrets/dev_password
+docker build -t alpine-api:dev api
+docker build -t alpine-web:dev web
+docker run -d --name alpine-api-dev --network alpine-dev --network-alias api \
+  -e DB_HOST=db -e DB_PORT=5432 -e DB_NAME=alpineservice -e DB_USER=alpineuser \
+  -e DB_PASSWORD_FILE=/run/secrets/db_app_password \
+  -v "$PWD/secrets/dev_password:/run/secrets/db_app_password:ro" \
+  alpine-api:dev
+docker run -d --name alpine-web-dev --network alpine-dev \
+  -p 127.0.0.1:8080:8080 alpine-web:dev
+```
+
+`secrets/dev_password` ist durch `.gitignore` ausgeschlossen und wird nie
+committed.
+
+### 5.7 Testbefehle
+
+```bash
+mkdir -p evidence
+BASE=http://127.0.0.1:8080
+
+# A01 – Build und Health
+{ docker build -t alpine-api:dev api && docker exec alpine-api-dev id \
+  && curl -i "$BASE/api/health"; } 2>&1 | tee evidence/A01.txt
+
+# A02 – Vertrag
+{ curl -i -H "Content-Type: application/json" \
+    -d '{"title":"Test","description":"API-Test"}' "$BASE/api/tickets"; echo
+  curl -i "$BASE/api/tickets"; echo
+  curl -i -H "Content-Type: application/json" \
+    -d '{"title":" ","description":"Test"}' "$BASE/api/tickets"; echo
+  curl -i -H "Content-Type: application/json" \
+    -d '{"title":123,"description":"Test"}' "$BASE/api/tickets"; echo
+  curl -i -H "Content-Type: application/json" \
+    -d '{"title":"a","description":"b","status":"closed"}' "$BASE/api/tickets"; echo
+  curl -i -X DELETE "$BASE/api/tickets"; echo
+} 2>&1 | tee evidence/A02.txt
+
+# A03 – DB-Ausfall
+{ docker stop alpine-db-fixture
+  curl -i "$BASE/api/health"; echo
+  curl -i "$BASE/api/tickets"; echo
+  docker start alpine-db-fixture
+  until docker exec alpine-db-fixture pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
+  curl -i "$BASE/api/health"; echo
+  curl -i "$BASE/api/tickets"; echo
+} 2>&1 | tee evidence/A03.txt
+```
+
+### 5.8 Testprotokoll
+
+| ID / Datum / Person | Befehl / Soll | Ist / Status / Beleg |
+| --- | --- | --- |
+| A01 / offen / Martin | Build OK, Prozess `uid=10001`, `GET /api/health` → `200 {"status":"ok"}` | noch nicht durchgeführt / OFFEN / [A01.txt](evidence/A01.txt) |
+| A02 / offen / Martin | POST gültig → `201` mit 5 Feldern; GET → `200` sortiert; leerer Titel, falscher Typ, Zusatzfeld → `400`; DELETE → `405` | noch nicht durchgeführt / OFFEN / [A02.txt](evidence/A02.txt) |
+| A03 / offen / Martin | DB gestoppt → `503 {"error":"database_unavailable"}` für Health und Tickets; nach Start → `200` | noch nicht durchgeführt / OFFEN / [A03.txt](evidence/A03.txt) |
+
+### 5.9 Testumgebung entfernen
+
+```bash
+docker rm -f alpine-web-dev alpine-api-dev alpine-db-fixture
+docker network rm alpine-dev
+rm -f secrets/dev_password
+```
+
+Keine pauschalen `prune`-Befehle auf gemeinsam genutzten Hosts.
+
+### 5.10 Übergabe
+
+**Absender:** Martin Reisbacher · **Empfänger:** Marko Strainovic
+
+Übergeben werden die echte API (`api/`), die Test-Fixture
+(`tests/api_fixture.sql`) und reproduzierbare Tests A01–A03. Marko ersetzt die
+Fixture durch das finale DB-Image und prüft, dass der unveränderte
+API-Vertrag weiterhin funktioniert.
+
+Offene Punkte:
+
+- README-Nummerierung bewusst abweichend vom Konzept: Web = Kapitel 4,
+  API = Kapitel 5 (Entscheid Martin, im Team bestätigen).
+- Datum, Uhrzeit, Commit-SHA und Testergebnisse werden bei der Übergabe im
+  Arbeitsjournal eingetragen.
