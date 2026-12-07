@@ -1290,9 +1290,9 @@ Die Images werden in der GitHub Container Registry (GHCR) versioniert bereitgest
 
 | Image | Version |
 |---|---|
-| ghcr.io/marcg-and/alpineservice-web | 1.0.0 |
-| ghcr.io/marcg-and/alpineservice-api | 1.0.0 |
-| ghcr.io/marcg-and/alpineservice-db | 1.0.0 |
+| ghcr.io/marcg-and/alpineservice-web | 1.0.0, 1.0.1 |
+| ghcr.io/marcg-and/alpineservice-api | 1.0.0, 1.0.1 |
+| ghcr.io/marcg-and/alpineservice-db | 1.0.0, 1.0.1 |
 
 Bereits veröffentlichte Release-Tags werden nicht überschrieben.
 Bei Änderungen wird eine neue Versionsnummer vergeben.
@@ -1343,8 +1343,8 @@ Pull- und Re-Deploy-Tests stehen noch aus.
 Nach erfolgreicher Veröffentlichung werden die Images auf einer zweiten lokalen Ubuntu-VM heruntergeladen und ohne erneuten Build gestartet.
 
 ```bash
-sudo docker compose pull
-sudo docker compose up -d --wait --no-build --pull never
+sudo env REGISTRY_USER=marcg-and APP_VERSION=1.0.1 docker compose pull
+sudo env REGISTRY_USER=marcg-and APP_VERSION=1.0.1 docker compose up -d --wait --no-build --pull never
 sudo docker compose ps
 ```
 
