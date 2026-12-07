@@ -61,6 +61,12 @@ liegen noch keine Testergebnisse vor.
 
 
 
+### Übergabejournal
+
+| Datum / Zeit | Name / Stufe | Commit-SHA | Änderungen | Tests / Belege | Offene Punkte |
+| --- | --- | --- | --- | --- | --- |
+| 06.12.2026 22:27 (Merge 07.12.2026 08:39) | Marko Strainovic / 3 Datenbank | 701b9fe, b96395f; Merge 7e4b3ea (PR #4) | `db/Dockerfile`, `db/init.sh`, `db/init.sql`; README Kap. 7 und 13 | D01–D03 BESTANDEN, Integration Web → API → DB; `evidence/D01.txt`, `D02.txt`, `D02-web.png`, `D03.txt` | D02/D03 nach Compose wiederholen; S01/S02 am Compose-Stack (Marc, Saathujan) |
+
 ### Arbeitsjournal – Stufe 5 (Zwischenstand)
 
 - Datum: 07.12.2026, ca. 14:55 Uhr (MEZ)
@@ -90,7 +96,6 @@ liegen noch keine Testergebnisse vor.
 - Registry-Erstveröffentlichung mit Marc koordinieren.
 - C02 und C03 gemeinsam mit Nicolas abschliessen.
 - Release-Tag und Image-Digests dokumentieren.
-
 
 ## 4. Netzwerkschema
 
