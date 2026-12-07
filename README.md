@@ -1295,6 +1295,11 @@ Pull- und Re-Deploy-Tests stehen noch aus.
 
 *Abbildung C02-2: Verifikation der veröffentlichten Image-Digests und des Build-Commits.*
 
+
+![Git-Release-Tag](evidence/15_Git_Release_Tag.png)
+
+*Abbildung C02-3: Veröffentlichung und Verifikation des Git-Release-Tags v1.0.1.*
+
 ### 10.3 Re-Deploy
 
 Nach erfolgreicher Veröffentlichung werden die Images auf einer zweiten lokalen Ubuntu-VM heruntergeladen und ohne erneuten Build gestartet.
@@ -1313,7 +1318,7 @@ sudo docker compose ps
 | C02 | Registry-Push, Digests und Pull | OFFEN |
 | C03 | Re-Deploy auf zweiter VM | OFFEN |
 
-C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag steht noch aus.
+C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag `v1.0.1` wurde veröffentlicht und dem Build-Commit zugeordnet.
 
 
 ## 13. Backup/Restore
