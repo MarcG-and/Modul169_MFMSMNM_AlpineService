@@ -1265,7 +1265,35 @@ Die Erstveröffentlichung wird mit Marc koordiniert. Die Images werden als öffe
 
 Zugangstokens und Secrets dürfen nicht veröffentlicht werden.
 
-Status: Lokaler Build erfolgreich, Registry-Veröffentlichung noch offen.
+**Status: Registry-Veröffentlichung erfolgreich.**
+
+- Erstveröffentlichung 1.0.0 durch Marc
+- Veröffentlichung 1.0.1 durch Saathujan
+- Datum: 07.12.2026
+- Build-Commit: `7412f0e85bc5262136ea5a157bba3e6b5dd802b3`
+- Build und Push: 3 von 3 erfolgreich
+
+#### Image-Digests der Version 1.0.1
+
+| Service | SHA256-Digest |
+|---|---|
+| API | `sha256:26ecadee0aae8ca9d2c4cb8e91f54c21b9d1b07e18928705b829422aeba5a426` |
+| DB | `sha256:c786f9e97aa872f40d2a4374a5c91dd8ad2b1b5d10e0def9dcf6b3f7a167aafd` |
+| Web | `sha256:b3f99654cb86e6b1d035de2347fd6959b52462f7d7050a054571c4838d248ea1` |
+
+Registry-Push und Digest-Prüfung erfolgreich.
+Pull- und Re-Deploy-Tests stehen noch aus.
+
+
+**Visuelle Testnachweise C02**
+
+![Erfolgreicher GHCR-Push](evidence/13_GHCR_Push_1.0.1.png)
+
+*Abbildung C02-1: Erfolgreicher Build und Push aller drei Images der Version 1.0.1.*
+
+![GHCR Image-Digests](evidence/14_GHCR_Image_Digests.png)
+
+*Abbildung C02-2: Verifikation der veröffentlichten Image-Digests und des Build-Commits.*
 
 ### 10.3 Re-Deploy
 
@@ -1285,7 +1313,7 @@ sudo docker compose ps
 | C02 | Registry-Push, Digests und Pull | OFFEN |
 | C03 | Re-Deploy auf zweiter VM | OFFEN |
 
-C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests und der Git-Release-Tag werden nach erfolgreicher Veröffentlichung ergänzt.
+C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag steht noch aus.
 
 
 ## 13. Backup/Restore
