@@ -1230,6 +1230,20 @@ Die Webseite ist auf dem Docker-Host unter http://127.0.0.1:8080 erreichbar.
 
 Testnachweis: [C01.txt](evidence/C01.txt)
 
+**Visuelle Testnachweise C01**
+
+![Erfolgreicher Docker-Image-Build](evidence/C01-build.png)
+
+*Abbildung C01-1: Erfolgreicher Build aller drei Images mit Version 1.0.0.*
+
+![Docker-Containerstatus](evidence/C01-containers.png)
+
+*Abbildung C01-2: Alle drei Container laufen mit dem Status Healthy.*
+
+![Web- und API-Erreichbarkeit](evidence/C01-health.png)
+
+*Abbildung C01-3: Erfolgreiche HTTP-200-Antworten der Webseite und der Health-Endpunkte.*
+
 ## 10. Registry und Re-Deploy
 
 ### 10.1 GitHub Container Registry
