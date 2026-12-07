@@ -1085,7 +1085,7 @@ Restore steht bei D03.
 
 | ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
 | --- | --- | --- | --- | --- |
-| S01 | `http://localhost:8080/health` liefert auf dem Docker-Host HTTP 200. Compose veröffentlicht nur `web` auf `127.0.0.1:8080`. API und DB haben keine veröffentlichten Host-Ports. Die Netzmitgliedschaften entsprechen Kapitel 4. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
+| S01 | `http://localhost:8080/health` liefert auf dem Docker-Host HTTP 200. Compose veröffentlicht nur `web` auf `127.0.0.1:8080`. API und DB haben keine veröffentlichten Host-Ports. Die Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Verbindungsversuch von `web` zu `db:5432` scheitert. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
 | S02 | Prozessrechte, `no-new-privileges` und Secret-Mounts entsprechen Kapitel 8.2. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S02.txt` |
 | S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
 
