@@ -61,6 +61,37 @@ liegen noch keine Testergebnisse vor.
 
 
 
+### Arbeitsjournal – Stufe 5 (Zwischenstand)
+
+- Datum: 07.12.2026, ca. 14:55 Uhr (MEZ)
+- Bearbeiter: kingops
+- Bereich: Docker Compose und Registry
+- Branch: `feature/compose`
+- Basis-Commit: `ca69ca8`
+- Compose-Commit: `c00f85b`
+
+**Durchgeführte Arbeiten:**
+
+- Docker Compose gemäss Umsetzungskonzept V1.2 eingerichtet.
+- Webserver, API und Datenbank integriert.
+- Netzwerke, Volume, Secrets und Ressourcenlimits konfiguriert.
+- Drei Docker-Images mit Version 1.0.0 erfolgreich gebaut.
+- Alle drei Container erfolgreich gestartet.
+- README-Kapitel 9 und 10 ergänzt.
+
+**Testergebnisse:**
+
+- C01: BESTANDEN – drei gesunde Container und HTTP 200.
+- Testnachweis: [C01.txt](evidence/C01.txt).
+
+**Offene Punkte:**
+
+- S01 und S02 gemeinsam mit Marc prüfen.
+- Registry-Erstveröffentlichung mit Marc koordinieren.
+- C02 und C03 gemeinsam mit Nicolas abschliessen.
+- Release-Tag und Image-Digests dokumentieren.
+
+
 ## 4. Netzwerkschema
 
 **Verantwortlich:** Marc Greub · **Branch:** `feature/security`
@@ -1107,6 +1138,141 @@ Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
   und die eingebundenen Secrets am vollständigen Compose-Stack.
 - Datum, Uhrzeit, Commit-SHAs und Prüfstatus werden bei der Übergabe im
   Arbeitsjournal in Kapitel 3 erfasst.
+
+## 9. Installation
+
+### 9.1 Voraussetzungen
+
+- Ubuntu Desktop 24.04 LTS gemäss Umsetzungskonzept V1.2
+- Docker Engine und Docker Compose
+- Git, curl und OpenSSL
+- Freier TCP-Port 8080
+- Internetzugang für den Image-Download
+
+Der lokale Integrationstest wurde auf Ubuntu 24.04.5 LTS über SSH durchgeführt.
+
+### 9.2 Repository und Umgebungsvariablen
+
+```bash
+git clone https://github.com/MarcG-and/Modul169_MFMSMNM_AlpineService.git ~/alpineservice-portal
+cd ~/alpineservice-portal
+test -e .env || cp .env.example .env
+```
+
+Die Datei `.env.example` enthält den Registry-Namensraum und die Anwendungsversion:
+
+```env
+REGISTRY_USER=marcg-and
+APP_VERSION=1.0.0
+```
+
+### 9.3 Secrets vorbereiten
+
+Vor der erstmaligen Installation prüfen, ob bereits Secret-Dateien oder Datenbank-Volumes vorhanden sind.
+
+```bash
+ls -la secrets/
+sudo docker volume ls
+```
+
+Nur bei einer Neuinstallation ohne bestehende Secrets und ohne vorhandenes Projektvolume:
+
+```bash
+mkdir -p secrets
+chmod 0700 secrets
+(umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/db_admin_password; openssl rand -hex 32 | tr -d '\n' > secrets/db_app_password)
+chmod 0444 secrets/db_admin_password secrets/db_app_password
+```
+
+Die Passwörter werden lokal generiert und niemals in Git veröffentlicht.
+
+### 9.4 Docker Compose
+
+Die zentrale Datei `compose.yaml` verwaltet die drei Dienste:
+
+| Service | Netzwerk | CPU-Limit | RAM-Limit |
+|---|---|---|---|
+| web | frontend-net | 0.25 | 64 MB |
+| api | frontend-net, backend-net | 0.50 | 256 MB |
+| db | backend-net | 0.50 | 256 MB |
+
+Die Datenbank verwendet das persistente Volume `db-data`.
+Die Startreihenfolge wird über Healthchecks und `depends_on` gesteuert.
+
+### 9.5 Images bauen und Anwendung starten
+
+```bash
+sudo docker compose config -q
+sudo docker compose build --pull
+sudo docker compose up -d --no-build --pull never --wait
+sudo docker compose ps
+```
+
+### 9.6 Funktionsprüfung
+
+```bash
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/api/health
+```
+
+Die Webseite ist auf dem Docker-Host unter http://127.0.0.1:8080 erreichbar.
+
+### 9.7 Testergebnis C01
+
+- Datum: 07.12.2026
+- Compose-Commit: `c00f85b`
+- Compose-Validierung: erfolgreich
+- Image-Build: 3 von 3 erfolgreich
+- Containerstatus: 3 von 3 Healthy
+- Webseite, Web-Healthcheck und API-Healthcheck: HTTP 200
+
+**Status: BESTANDEN**
+
+Testnachweis: [C01.txt](evidence/C01.txt)
+
+## 10. Registry und Re-Deploy
+
+### 10.1 GitHub Container Registry
+
+Die Images werden in der GitHub Container Registry (GHCR) versioniert bereitgestellt.
+
+| Image | Version |
+|---|---|
+| ghcr.io/marcg-and/alpineservice-web | 1.0.0 |
+| ghcr.io/marcg-and/alpineservice-api | 1.0.0 |
+| ghcr.io/marcg-and/alpineservice-db | 1.0.0 |
+
+Bereits veröffentlichte Release-Tags werden nicht überschrieben.
+Bei Änderungen wird eine neue Versionsnummer vergeben.
+
+### 10.2 Veröffentlichung
+
+Die Erstveröffentlichung wird mit Marc koordiniert. Die Images werden als öffentliche Packages bereitgestellt und mit dem Projekt-Repository verknüpft.
+
+Zugangstokens und Secrets dürfen nicht veröffentlicht werden.
+
+Status: Lokaler Build erfolgreich, Registry-Veröffentlichung noch offen.
+
+### 10.3 Re-Deploy
+
+Nach erfolgreicher Veröffentlichung werden die Images auf einer zweiten lokalen Ubuntu-VM heruntergeladen und ohne erneuten Build gestartet.
+
+```bash
+sudo docker compose pull
+sudo docker compose up -d --wait --no-build --pull never
+sudo docker compose ps
+```
+
+### 10.4 Testübersicht
+
+| Test-ID | Beschreibung | Status |
+|---|---|---|
+| C01 | Syntax, Build und Start | BESTANDEN |
+| C02 | Registry-Push, Digests und Pull | OFFEN |
+| C03 | Re-Deploy auf zweiter VM | OFFEN |
+
+C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests und der Git-Release-Tag werden nach erfolgreicher Veröffentlichung ergänzt.
+
 
 ## 13. Backup/Restore
 
