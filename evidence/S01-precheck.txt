@@ -1,0 +1,27 @@
+S01 - Netzwerksicherheit (lokale Vorpruefung)
+2026-12-07T14:42:34+00:00
+dfffdb39bb9af13a0a9e0d8d7c34023839c497c2
+
+1. Netzwerkzuordnung
+alpineservice_frontend-net internal=false alpineservice-web-1 alpineservice-api-1 
+alpineservice_backend-net internal=true alpineservice-api-1 alpineservice-db-1 
+
+2. Portfreigaben
+NAME                  IMAGE                                       COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+alpineservice-api-1   ghcr.io/marcg-and/alpineservice-api:1.0.0   "gunicorn --bind 0.0…"   api       56 minutes ago   Up 56 minutes (healthy)   5000/tcp
+alpineservice-db-1    ghcr.io/marcg-and/alpineservice-db:1.0.0    "docker-entrypoint.s…"   db        56 minutes ago   Up 56 minutes (healthy)   5432/tcp
+alpineservice-web-1   ghcr.io/marcg-and/alpineservice-web:1.0.0   "/docker-entrypoint.…"   web       56 minutes ago   Up 56 minutes (healthy)   127.0.0.1:8080->8080/tcp
+
+3. Web-Erreichbarkeit
+ok
+HTTP 200
+
+4. Direkter DB-Zugriff per Hostname
+nc: bad address 'db'
+Exit-Code: 1
+
+5. Direkter DB-Zugriff per IP
+Datenbank-IP: 172.18.0.2
+Exit-Code: 1
+
+Gemeinsame Abnahme mit Marc: AUSSTEHEND
