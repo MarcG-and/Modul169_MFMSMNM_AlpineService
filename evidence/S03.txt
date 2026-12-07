@@ -1,0 +1,44 @@
+S03 – Git und Eingaben
+
+Datum: 07.12.2026
+Prüfperson: Marc Greub
+Branch: feature/security
+Geprüfter Commit: fe4ed5a
+Umgebung: Isolierter Docker-Teststack mit Web, API und PostgreSQL
+Zugriff: http://127.0.0.1:8080
+
+Soll
+.env und beide Passwortdateien werden von Git ignoriert. Unter secrets/
+ist nur .gitkeep versioniert. Die API speichert Titel und Beschreibung
+über SQL-Parameter. Die Weboberfläche zeigt die Eingaben als Text an.
+
+Durchführung und Ist
+
+1. Git
+   git check-ignore -v -- .env secrets/db_admin_password secrets/db_app_password
+   Ergebnis: .gitignore Zeile 2 ignoriert .env.
+   Zeile 3 ignoriert beide Passwortdateien unter secrets/.
+
+   git ls-files -- secrets
+   Ergebnis: secrets/.gitkeep ist der einzige Eintrag.
+
+2. API
+   POST /api/tickets mit diesem fiktiven Ticket:
+   {"title":"S03 O'Connor","description":"<b>Hinweis</b>"}
+
+   POST um 09:26:20 UTC: HTTP 201 Created, Ticket-ID 1.
+   GET /api/tickets um 09:27:25 UTC: HTTP 200 OK.
+   Ticket 1 wurde mit unverändertem Titel und Beschreibungstext zurückgegeben.
+
+3. Browser
+   Ticket 1 wurde als S03 O'Connor angezeigt.
+   In der Beschreibung waren beide Tags sichtbar: <b>Hinweis</b>.
+
+4. Quellcode
+   api/app.py, Zeilen 233–237: Der INSERT verwendet VALUES (%s, %s)
+   und übergibt (title, description) als separate Parameter.
+   api/app.py, Zeilen 137–149: cur.execute(sql, params) führt die Abfrage aus.
+   web/app.js, Zeilen 135–139: createCell setzt cell.textContent = value.
+
+Status: BESTANDEN
+Beleg: evidence/S03.txt

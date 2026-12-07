@@ -7,3 +7,7 @@ __pycache__/
 *.pyc
 *.dump
 *.sql.bak
+.docker/
+*.pem
+*.key
+.vscode/

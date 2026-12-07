@@ -61,6 +61,45 @@ liegen noch keine Testergebnisse vor.
 
 
 
+## 4. Netzwerkschema
+
+**Verantwortlich:** Marc Greub · **Branch:** `feature/security`
+
+### 4.1 Logisches Netzwerkschema
+
+Das [logische Netzwerkschema](evidence/network-logical.png) zeigt den
+Datenfluss vom Browser über `web` und `api` bis zur Datenbank `db`.
+
+Der Browser greift über `http://localhost:8080` auf `web` zu. Die
+Portzuordnung lautet `127.0.0.1:8080:8080`. `web` leitet `/api/` über
+`frontend-net` an `api:5000` weiter. Die API ist Mitglied beider
+Docker-Netze und greift über `backend-net` auf `db:5432` zu. Beide
+Netze verwenden den Treiber `bridge`. Für `backend-net` gilt
+zusätzlich `internal: true`. API und Datenbank bleiben containerintern.
+
+### 4.2 Physisches Netzwerkschema
+
+Das [physische Netzwerkschema](evidence/network-physical.png) zeigt
+Browser und Docker auf derselben Ubuntu-VM. Der Webzugriff läuft
+ausschliesslich über das Loopback-Interface `lo` der VM.
+S01 prüft die Erreichbarkeit und die Portbindung am vollständigen
+Compose-Stack auf diesem Host.
+
+### 4.3 Integrationsumgebung
+
+| Merkmal | Wert |
+| --- | --- |
+| Betriebssystem der Integrations-VM | Ubuntu 24.04.5 LTS |
+| Architektur | `x86_64` (`amd64`) |
+| Loopback-Interface | `lo` |
+| Loopback-Adresse | `127.0.0.1/8` |
+| Portal-URL auf dem Docker-Host | `http://localhost:8080` |
+| Portzuordnung für `web` | `127.0.0.1:8080:8080` |
+| Docker-Engine-Version | `29.10.1` |
+| Docker-Compose-Version | `v5.8.1` |
+| Git-Version | `2.43.0` |
+| Container-Registry und Namespace | GitHub Container Registry (GHCR), `ghcr.io/marcg-and` |
+
 ## 5. Web / Reverse Proxy
 
 **Verantwortlich:** Francesco Messina
@@ -990,6 +1029,84 @@ Offene Punkte:
 
 - S01/S02 (Netz, Rechte) am finalen Compose-Stack prüfen (Marc, Saathujan).
 - D02/D03 nach Compose mit `docker compose exec -T db` wiederholen.
+
+## 8. Sicherheitskonzept
+
+**Verantwortlich:** Marc Greub · **Branch:** `feature/security`
+
+### 8.1 Netzwerk und Host-Ports
+
+Die Netzwerkschemata und die Integrationsumgebung stehen in Kapitel 4.
+`web` und `api` sind mit `frontend-net` verbunden. `api` und `db` sind
+mit dem internen `backend-net` verbunden. `web` bindet den Host-Port
+ausschliesslich an `127.0.0.1` mit der Portzuordnung
+`127.0.0.1:8080:8080`. Die Ports `5000` der API und `5432` der Datenbank
+bleiben containerintern. S01 prüft den Zugriff über
+`http://localhost:8080`, die Host-Portbindung und die Netztrennung auf
+dem Docker-Host am vollständigen Compose-Stack.
+
+### 8.2 Secrets und Prozessrechte
+
+| Dienst | Secret-Dateien unter `/run/secrets/` | Prozessrechte |
+| --- | --- | --- |
+| `web` | Keine | Ohne Root-Rechte |
+| `api` | `db_app_password` | Ohne Root-Rechte |
+| `db` | `db_admin_password`, `db_app_password` | PostgreSQL läuft als `postgres` |
+
+Der Quellordner `secrets/` hat den Modus `0700`. Die Passwortdateien
+haben den Modus `0444`, damit die vorgesehenen Container-Benutzer sie
+lesen können. Compose bindet die Dateien schreibgeschützt ein.
+`.gitignore` schliesst die Passwortdateien und `.env` von Git aus.
+Passwortwerte werden aus Logs und Prüfbelegen herausgehalten.
+
+Auf einem frischen Zielhost werden beide Passwortdateien einmalig mit
+OpenSSL erzeugt. Bei einem bestehenden Datenvolume bleiben die
+zugehörigen Passwortdateien erhalten.
+
+Für alle drei Dienste ist `no-new-privileges:true` vorgesehen. S02 prüft
+die Prozessrechte, diese Einstellung und die eingebundenen Secrets am
+vollständigen Compose-Stack.
+
+### 8.3 Eingaben, Images und Ressourcen
+
+Die API übergibt Titel und Beschreibung als separate SQL-Parameter.
+Die Weboberfläche zeigt die Ticketfelder über `textContent` an.
+S03 bestätigt beides anhand des Quellcodes und eines fiktiven Tickets.
+
+Die Dienste verwenden offizielle beziehungsweise Hersteller-Basisimages.
+Die drei Release-Images werden in der GitHub Container Registry (GHCR)
+unter `ghcr.io/marcg-and` veröffentlicht. Die Image-Digests werden beim
+Registry-Release dokumentiert. Für `web` sind `0.25 CPU` und `64 MiB`
+vorgesehen, für `api` und `db` je `0.50 CPU` und `256 MiB`. PostgreSQL
+speichert die Daten im Volume `db-data`. Der Nachweis für Backup und
+Restore steht bei D03.
+
+### 8.4 Sicherheitsprüfungen
+
+| ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
+| --- | --- | --- | --- | --- |
+| S01 | `http://localhost:8080/health` liefert auf dem Docker-Host HTTP 200. Compose veröffentlicht nur `web` auf `127.0.0.1:8080`. API und DB haben keine veröffentlichten Host-Ports. Die Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Verbindungsversuch von `web` zu `db:5432` scheitert. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
+| S02 | Prozessrechte, `no-new-privileges` und Secret-Mounts entsprechen Kapitel 8.2. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S02.txt` |
+| S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
+
+### 8.5 Übergabe
+
+**Absender:** Marc Greub · **Empfänger:** Sathujan
+
+Übergeben werden die Netzwerkschemata und Angaben zur Integrationsumgebung
+aus Kapitel 4, die Vorgaben für Netze und Secrets aus Kapitel 8, die
+geprüften Git-Ignore-Regeln sowie der bestandene Sicherheitsnachweis
+[S03.txt](evidence/S03.txt). Sathujan übernimmt die Netzwerk- und
+Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
+
+**Offene Punkte**
+
+- S01 – Marc und Sathujan prüfen den Client-Zugriff, die veröffentlichten
+  Ports und die Netztrennung am vollständigen Compose-Stack.
+- S02 – Marc und Sathujan prüfen die Prozessrechte, `no-new-privileges`
+  und die eingebundenen Secrets am vollständigen Compose-Stack.
+- Datum, Uhrzeit, Commit-SHAs und Prüfstatus werden bei der Übergabe im
+  Arbeitsjournal in Kapitel 3 erfasst.
 
 ## 13. Backup/Restore
 
