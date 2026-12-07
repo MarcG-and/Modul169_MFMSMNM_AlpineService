@@ -1,0 +1,11 @@
+Backup vorhanden
+ count 
+-------
+     2
+(1 row)
+
+ count 
+-------
+     2
+(1 row)
+

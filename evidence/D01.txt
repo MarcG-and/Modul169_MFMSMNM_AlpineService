@@ -1,0 +1,18 @@
+ current_user 
+--------------
+ alpineuser
+(1 row)
+
+ id |  title   | description | status |          created_at           
+----+----------+-------------+--------+-------------------------------
+  1 | D01 Test | Rechtetest  | open   | 2026-12-06 21:14:09.528933+00
+(1 row)
+
+INSERT 0 1
+ id |  title   | status 
+----+----------+--------
+  1 | D01 Test | open
+(1 row)
+
+ERROR:  permission denied for table tickets
+psql: error: connection to server at "127.0.0.1", port 5432 failed: FATAL:  password authentication failed for user "alpineuser"
