@@ -61,6 +61,52 @@ liegen noch keine Testergebnisse vor.
 
 
 
+## 4. Netzwerkschema
+
+**Verantwortlich:** Marc Greub · **Branch:** `feature/security`
+
+### 4.1 Logisches Netzwerkschema
+
+Das [logische Netzwerkschema](evidence/network-logical.png) zeigt den
+Datenfluss vom Browser über `web` und `api` bis zur Datenbank `db`.
+
+`web` leitet Anfragen unter `/api/` über `frontend-net` an `api:5000`
+weiter. Die API ist Mitglied beider Docker-Netze und greift über
+`backend-net` auf `db:5432` zu. Beide Netze verwenden den Treiber
+`bridge`. Für `backend-net` gilt zusätzlich `internal: true`.
+Nur `web` veröffentlicht einen Host-Port.
+
+### 4.2 Physisches Netzwerkschema
+
+Das [physische Netzwerkschema](evidence/network-physical.png) zeigt den
+vorgesehenen Verbindungsweg vom Client-PC zur Integrations-VM.
+Die VM verwendet das Interface `ens33` mit der IPv4-Adresse
+`192.168.59.151/24` und dem Standardgateway `192.168.59.2`.
+
+Für die lokale Web-Testumgebung ist `http://localhost:8080` in Kapitel 5
+dokumentiert. Das Umsetzungskonzept sieht für die gemeinsame
+Integrationsumgebung den Webzugriff vom Client über TCP-Port `8080` vor.
+Der tatsächliche Zugriffsweg wird mit S01 am vollständigen Compose-Stack
+geprüft. Zum Messzeitpunkt lauschte auf der VM kein Dienst auf TCP-Port
+`8080`.
+
+### 4.3 Integrationsumgebung
+
+| Merkmal | Erfasster Wert |
+| --- | --- |
+| Betriebssystem der Integrations-VM | Ubuntu 24.04.5 LTS |
+| Architektur | `x86_64` (`amd64`) |
+| IPv4-Adresse der VM mit CIDR | `192.168.59.151/24` |
+| Netzwerkschnittstelle der VM | `ens33` |
+| IPv4-Subnetz der VM | `192.168.59.0/24` |
+| Standardgateway | `192.168.59.2` |
+| Netzmodus der VM | Offen · in den VMware-Einstellungen zu bestätigen |
+| IPv4-Adresse des Client-PCs | Offen · am Client-PC zu erheben |
+| Portal-URL aus Sicht des Clients | Offen · Zugriffsweg mit Sathujan abgleichen und in S01 prüfen |
+| Docker-Engine-Version | `29.10.1` |
+| Docker-Compose-Version | `v5.8.1` |
+| Docker-Hub-Namespace | Offen · Bestätigung durch Sathujan ausstehend |
+
 ## 5. Web / Reverse Proxy
 
 **Verantwortlich:** Francesco Messina
