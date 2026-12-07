@@ -97,6 +97,39 @@ liegen noch keine Testergebnisse vor.
 - C02 und C03 gemeinsam mit Nicolas abschliessen.
 - Release-Tag und Image-Digests dokumentieren.
 
+### Arbeitsjournal – Stufe 5 (Übergabestand)
+
+- Datum: 07.12.2026 21:54 Uhr (MEZ)
+- Bearbeiter: kingops (Saathujan)
+- Branch: `feature/compose`
+- Dokumentationsstand: `9dc99d580c26c805374b20b3529d5bc03a8be6ee`
+- Build-Commit: `7412f0e85bc5262136ea5a157bba3e6b5dd802b3`
+
+**Durchgeführte Arbeiten:**
+
+- Docker Compose vollständig integriert.
+- Sicherheitstests S01 und S02 vorgeprüft.
+- Alle drei Images der Version 1.0.1 gebaut und in GHCR veröffentlicht.
+- SHA256-Image-Digests verifiziert und dokumentiert.
+- Git-Release-Tag `v1.0.1` veröffentlicht.
+- README-Merge-Konflikt gelöst und beide Arbeitsjournale erhalten.
+
+**Testergebnisse und Belege:**
+
+- C01: BESTANDEN.
+- C02: Registry-Push und Digest-Prüfung erfolgreich.
+- [GHCR-Push](evidence/13_GHCR_Push_1.0.1.png)
+- [Image-Digests](evidence/14_GHCR_Image_Digests.png)
+- [Git-Release-Tag](evidence/15_Git_Release_Tag.png)
+- [S01-Vorprüfung](evidence/S01-precheck.txt)
+- [S02-Vorprüfung](evidence/S02-precheck.txt)
+
+**Offene Punkte:**
+
+- Gemeinsame Abnahme S01 und S02 mit Marc.
+- Registry-Pull und Re-Deploy auf der zweiten Ubuntu-VM (C02/C03).
+- Review und Freigabe des Pull Requests.
+
 ## 4. Netzwerkschema
 
 **Verantwortlich:** Marc Greub · **Branch:** `feature/security`
