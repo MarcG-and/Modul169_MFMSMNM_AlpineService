@@ -70,42 +70,35 @@ liegen noch keine Testergebnisse vor.
 Das [logische Netzwerkschema](evidence/network-logical.png) zeigt den
 Datenfluss vom Browser über `web` und `api` bis zur Datenbank `db`.
 
-`web` leitet Anfragen unter `/api/` über `frontend-net` an `api:5000`
-weiter. Die API ist Mitglied beider Docker-Netze und greift über
-`backend-net` auf `db:5432` zu. Beide Netze verwenden den Treiber
-`bridge`. Für `backend-net` gilt zusätzlich `internal: true`.
-Nur `web` veröffentlicht einen Host-Port.
+Der Browser greift über `http://localhost:8080` auf `web` zu. Die
+Portzuordnung lautet `127.0.0.1:8080:8080`. `web` leitet `/api/` über
+`frontend-net` an `api:5000` weiter. Die API ist Mitglied beider
+Docker-Netze und greift über `backend-net` auf `db:5432` zu. Beide
+Netze verwenden den Treiber `bridge`. Für `backend-net` gilt
+zusätzlich `internal: true`. API und Datenbank bleiben containerintern.
 
 ### 4.2 Physisches Netzwerkschema
 
-Das [physische Netzwerkschema](evidence/network-physical.png) zeigt den
-vorgesehenen Verbindungsweg vom Client-PC zur Integrations-VM.
-Die VM verwendet das Interface `ens33` mit der IPv4-Adresse
-`192.168.59.151/24` und dem Standardgateway `192.168.59.2`.
-
-Für die lokale Web-Testumgebung ist `http://localhost:8080` in Kapitel 5
-dokumentiert. Das Umsetzungskonzept sieht für die gemeinsame
-Integrationsumgebung den Webzugriff vom Client über TCP-Port `8080` vor.
-Der tatsächliche Zugriffsweg wird mit S01 am vollständigen Compose-Stack
-geprüft. Zum Messzeitpunkt lauschte auf der VM kein Dienst auf TCP-Port
-`8080`.
+Das [physische Netzwerkschema](evidence/network-physical.png) zeigt
+Browser und Docker auf derselben Ubuntu-VM. Der Webzugriff läuft
+ausschliesslich über das Loopback-Interface `lo` der VM.
+S01 prüft die Erreichbarkeit und die Portbindung am vollständigen
+Compose-Stack auf diesem Host.
 
 ### 4.3 Integrationsumgebung
 
-| Merkmal | Erfasster Wert |
+| Merkmal | Wert |
 | --- | --- |
 | Betriebssystem der Integrations-VM | Ubuntu 24.04.5 LTS |
 | Architektur | `x86_64` (`amd64`) |
-| IPv4-Adresse der VM mit CIDR | `192.168.59.151/24` |
-| Netzwerkschnittstelle der VM | `ens33` |
-| IPv4-Subnetz der VM | `192.168.59.0/24` |
-| Standardgateway | `192.168.59.2` |
-| Netzmodus der VM | Offen · in den VMware-Einstellungen zu bestätigen |
-| IPv4-Adresse des Client-PCs | Offen · am Client-PC zu erheben |
-| Portal-URL aus Sicht des Clients | Offen · Zugriffsweg mit Sathujan abgleichen und in S01 prüfen |
+| Loopback-Interface | `lo` |
+| Loopback-Adresse | `127.0.0.1/8` |
+| Portal-URL auf dem Docker-Host | `http://localhost:8080` |
+| Portzuordnung für `web` | `127.0.0.1:8080:8080` |
 | Docker-Engine-Version | `29.10.1` |
 | Docker-Compose-Version | `v5.8.1` |
-| Docker-Hub-Namespace | Offen · Bestätigung durch Sathujan ausstehend |
+| Git-Version | `2.43.0` |
+| Container-Registry und Namespace | GitHub Container Registry (GHCR), `ghcr.io/marcg-and` |
 
 ## 5. Web / Reverse Proxy
 
@@ -1045,10 +1038,12 @@ Offene Punkte:
 
 Die Netzwerkschemata und die Integrationsumgebung stehen in Kapitel 4.
 `web` und `api` sind mit `frontend-net` verbunden. `api` und `db` sind
-mit dem internen `backend-net` verbunden. Nur `web` veröffentlicht den
-Host-Port `8080`. Die Ports `5000` der API und `5432` der Datenbank
-bleiben containerintern. S01 prüft die Netztrennung und den Zugriff vom
-Client am vollständigen Compose-Stack.
+mit dem internen `backend-net` verbunden. `web` bindet den Host-Port
+ausschliesslich an `127.0.0.1` mit der Portzuordnung
+`127.0.0.1:8080:8080`. Die Ports `5000` der API und `5432` der Datenbank
+bleiben containerintern. S01 prüft den Zugriff über
+`http://localhost:8080`, die Host-Portbindung und die Netztrennung auf
+dem Docker-Host am vollständigen Compose-Stack.
 
 ### 8.2 Secrets und Prozessrechte
 
@@ -1079,16 +1074,18 @@ Die Weboberfläche zeigt die Ticketfelder über `textContent` an.
 S03 bestätigt beides anhand des Quellcodes und eines fiktiven Tickets.
 
 Die Dienste verwenden offizielle beziehungsweise Hersteller-Basisimages.
-Die Image-Digests werden beim Registry-Release dokumentiert. Für `web`
-sind `0.25 CPU` und `64 MiB` vorgesehen, für `api` und `db` je `0.50 CPU`
-und `256 MiB`. PostgreSQL speichert die Daten im Volume `db-data`.
-Der Nachweis für Backup und Restore steht bei D03.
+Die drei Release-Images werden in der GitHub Container Registry (GHCR)
+unter `ghcr.io/marcg-and` veröffentlicht. Die Image-Digests werden beim
+Registry-Release dokumentiert. Für `web` sind `0.25 CPU` und `64 MiB`
+vorgesehen, für `api` und `db` je `0.50 CPU` und `256 MiB`. PostgreSQL
+speichert die Daten im Volume `db-data`. Der Nachweis für Backup und
+Restore steht bei D03.
 
 ### 8.4 Sicherheitsprüfungen
 
 | ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
 | --- | --- | --- | --- | --- |
-| S01 | Der Client erreicht `web` auf `8080`. API und DB veröffentlichen keinen Host-Port. Die Netzmitgliedschaften entsprechen Kapitel 4. `web` hat keinen direkten Zugriff auf `db`. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
+| S01 | `http://localhost:8080/health` liefert auf dem Docker-Host HTTP 200. Compose veröffentlicht nur `web` auf `127.0.0.1:8080`. API und DB haben keine veröffentlichten Host-Ports. Die Netzmitgliedschaften entsprechen Kapitel 4. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
 | S02 | Prozessrechte, `no-new-privileges` und Secret-Mounts entsprechen Kapitel 8.2. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S02.txt` |
 | S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
 
