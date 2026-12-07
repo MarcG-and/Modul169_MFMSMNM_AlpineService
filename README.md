@@ -1037,6 +1037,80 @@ Offene Punkte:
 - S01/S02 (Netz, Rechte) am finalen Compose-Stack prüfen (Marc, Saathujan).
 - D02/D03 nach Compose mit `docker compose exec -T db` wiederholen.
 
+## 8. Sicherheitskonzept
+
+**Verantwortlich:** Marc Greub · **Branch:** `feature/security`
+
+### 8.1 Netzwerk und Host-Ports
+
+Die Netzwerkschemata und die Integrationsumgebung stehen in Kapitel 4.
+`web` und `api` sind mit `frontend-net` verbunden. `api` und `db` sind
+mit dem internen `backend-net` verbunden. Nur `web` veröffentlicht den
+Host-Port `8080`. Die Ports `5000` der API und `5432` der Datenbank
+bleiben containerintern. S01 prüft die Netztrennung und den Zugriff vom
+Client am vollständigen Compose-Stack.
+
+### 8.2 Secrets und Prozessrechte
+
+| Dienst | Secret-Dateien unter `/run/secrets/` | Prozessrechte |
+| --- | --- | --- |
+| `web` | Keine | Ohne Root-Rechte |
+| `api` | `db_app_password` | Ohne Root-Rechte |
+| `db` | `db_admin_password`, `db_app_password` | PostgreSQL läuft als `postgres` |
+
+Der Quellordner `secrets/` hat den Modus `0700`. Die Passwortdateien
+haben den Modus `0444`, damit die vorgesehenen Container-Benutzer sie
+lesen können. Compose bindet die Dateien schreibgeschützt ein.
+`.gitignore` schliesst die Passwortdateien und `.env` von Git aus.
+Passwortwerte werden aus Logs und Prüfbelegen herausgehalten.
+
+Auf einem frischen Zielhost werden beide Passwortdateien einmalig mit
+OpenSSL erzeugt. Bei einem bestehenden Datenvolume bleiben die
+zugehörigen Passwortdateien erhalten.
+
+Für alle drei Dienste ist `no-new-privileges:true` vorgesehen. S02 prüft
+die Prozessrechte, diese Einstellung und die eingebundenen Secrets am
+vollständigen Compose-Stack.
+
+### 8.3 Eingaben, Images und Ressourcen
+
+Die API übergibt Titel und Beschreibung als separate SQL-Parameter.
+Die Weboberfläche zeigt die Ticketfelder über `textContent` an.
+S03 bestätigt beides anhand des Quellcodes und eines fiktiven Tickets.
+
+Die Dienste verwenden offizielle beziehungsweise Hersteller-Basisimages.
+Die Image-Digests werden beim Registry-Release dokumentiert. Für `web`
+sind `0.25 CPU` und `64 MiB` vorgesehen, für `api` und `db` je `0.50 CPU`
+und `256 MiB`. PostgreSQL speichert die Daten im Volume `db-data`.
+Der Nachweis für Backup und Restore steht bei D03.
+
+### 8.4 Sicherheitsprüfungen
+
+| ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
+| --- | --- | --- | --- | --- |
+| S01 | Der Client erreicht `web` auf `8080`. API und DB veröffentlichen keinen Host-Port. Die Netzmitgliedschaften entsprechen Kapitel 4. `web` hat keinen direkten Zugriff auf `db`. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
+| S02 | Prozessrechte, `no-new-privileges` und Secret-Mounts entsprechen Kapitel 8.2. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S02.txt` |
+| S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
+
+### 8.5 Übergabe
+
+**Absender:** Marc Greub · **Empfänger:** Sathujan
+
+Übergeben werden die Netzwerkschemata und Angaben zur Integrationsumgebung
+aus Kapitel 4, die Vorgaben für Netze und Secrets aus Kapitel 8, die
+geprüften Git-Ignore-Regeln sowie der bestandene Sicherheitsnachweis
+[S03.txt](evidence/S03.txt). Sathujan übernimmt die Netzwerk- und
+Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
+
+**Offene Punkte**
+
+- S01 – Marc und Sathujan prüfen den Client-Zugriff, die veröffentlichten
+  Ports und die Netztrennung am vollständigen Compose-Stack.
+- S02 – Marc und Sathujan prüfen die Prozessrechte, `no-new-privileges`
+  und die eingebundenen Secrets am vollständigen Compose-Stack.
+- Datum, Uhrzeit, Commit-SHAs und Prüfstatus werden bei der Übergabe im
+  Arbeitsjournal in Kapitel 3 erfasst.
+
 ## 13. Backup/Restore
 
 Verantwortlich: Marko Strainovic. Alle Befehle aus der Repo-Wurzel. Backups bleiben lokal in `backups/` und werden nicht committet (`.gitignore`).
