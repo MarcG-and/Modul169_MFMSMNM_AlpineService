@@ -1,0 +1,30 @@
+S02 - Container-Sicherheit (lokale Vorpruefung)
+2026-12-07T14:43:10+00:00
+dfffdb39bb9af13a0a9e0d8d7c34023839c497c2
+
+1. Benutzerrechte Web
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+
+2. Benutzerrechte API
+uid=10001 gid=10001 groups=10001
+
+3. PostgreSQL-Prozesse
+SERVICE  #   UID  PID   PPID  C   STIME  TTY  TIME      CMD
+db       1   70   3142  3119  0   13:46  ?    00:00:00  postgres
+db       1   70   3244  3142  0   13:46  ?    00:00:00  postgres: checkpointer
+db       1   70   3245  3142  0   13:46  ?    00:00:00  postgres: background writer
+db       1   70   3247  3142  0   13:46  ?    00:00:00  postgres: walwriter
+db       1   70   3248  3142  0   13:46  ?    00:00:00  postgres: autovacuum launcher
+db       1   70   3249  3142  0   13:46  ?    00:00:00  postgres: logical replication launcher
+
+4. No-New-Privileges
+/alpineservice-api-1 ["no-new-privileges:true"]
+/alpineservice-db-1 ["no-new-privileges:true"]
+/alpineservice-web-1 ["no-new-privileges:true"]
+
+5. Secret-Zuordnung und Schreibschutz
+/alpineservice-api-1 /run/secrets/db_app_password RW=false
+/alpineservice-db-1 /run/secrets/db_admin_password RW=false /run/secrets/db_app_password RW=false
+/alpineservice-web-1
+
+Gemeinsame Abnahme mit Marc: AUSSTEHEND

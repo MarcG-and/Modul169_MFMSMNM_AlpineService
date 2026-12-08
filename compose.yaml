@@ -1,0 +1,83 @@
+name: alpineservice
+
+services:
+  web:
+    build: ./web
+    image: ghcr.io/${REGISTRY_USER}/alpineservice-web:${APP_VERSION}
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [frontend-net]
+    depends_on:
+      api:
+        condition: service_healthy
+    cpus: 0.25
+    mem_limit: 64m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build: ./api
+    image: ghcr.io/${REGISTRY_USER}/alpineservice-api:${APP_VERSION}
+    networks: [frontend-net, backend-net]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: alpineservice
+      DB_USER: alpineuser
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+    secrets: [db_app_password]
+    cpus: 0.50
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  db:
+    build: ./db
+    image: ghcr.io/${REGISTRY_USER}/alpineservice-db:${APP_VERSION}
+    environment:
+      POSTGRES_DB: alpineservice
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets: [db_admin_password, db_app_password]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    networks: [backend-net]
+    cpus: 0.50
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d alpineservice"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+networks:
+  frontend-net:
+    driver: bridge
+  backend-net:
+    driver: bridge
+    internal: true
+
+volumes:
+  db-data:
+
+secrets:
+  db_admin_password:
+    file: ./secrets/db_admin_password
+  db_app_password:
+    file: ./secrets/db_app_password

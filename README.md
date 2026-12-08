@@ -67,41 +67,68 @@ liegen noch keine Testergebnisse vor.
 | --- | --- | --- | --- | --- | --- |
 | 06.12.2026 22:27 (Merge 07.12.2026 08:39) | Marko Strainovic / 3 Datenbank | 701b9fe, b96395f; Merge 7e4b3ea (PR #4) | `db/Dockerfile`, `db/init.sh`, `db/init.sql`; README Kap. 7 und 13 | D01–D03 BESTANDEN, Integration Web → API → DB; `evidence/D01.txt`, `D02.txt`, `D02-web.png`, `D03.txt` | D02/D03 nach Compose wiederholen; S01/S02 am Compose-Stack (Marc, Saathujan) |
 
-### Arbeitsjournal – Stufe 4: Netzwerk und Sicherheit
+### Arbeitsjournal – Stufe 5 (Zwischenstand)
 
-- **Datum und Uhrzeit der Übergabe:** Offen
-- **Verantwortlich:** Marc Greub
-- **Empfänger:** Saathujan, Stufe 5 Docker Compose und Registry
+- Datum: 07.12.2026, ca. 14:55 Uhr (MEZ)
+- Bearbeiter: kingops
+- Bereich: Docker Compose und Registry
+- Branch: `feature/compose`
+- Basis-Commit: `ca69ca8`
+- Compose-Commit: `c00f85b`
 
-**Commits**
+**Durchgeführte Arbeiten:**
 
-- `fe4ed5aba910853e737d41fd121404c7b8bfb212` – security: document logical and physical networks
-- `c545a2e9b04cbc1886ed2c84ac91207b4f866234` – security: document controls and verify S03
-- `c3b65395298ccbcaaeb0107b5f82e22245d7a57d` – security: align network documentation with concept v1.2
-- `085c1853b8420a565b75f90a4a7d50f04d94e498` – security: complete ignore rules and S01 criteria
+- Docker Compose gemäss Umsetzungskonzept V1.2 eingerichtet.
+- Webserver, API und Datenbank integriert.
+- Netzwerke, Volume, Secrets und Ressourcenlimits konfiguriert.
+- Drei Docker-Images mit Version 1.0.0 erfolgreich gebaut.
+- Alle drei Container erfolgreich gestartet.
+- README-Kapitel 9 und 10 ergänzt.
 
-**Änderungen**
+**Testergebnisse:**
 
-- README-Kapitel 4 und 8 sowie beide Netzwerkschemata erstellt.
-- Loopback-Portzuordnung `127.0.0.1:8080:8080`, Docker-Netze, Secret-Zuordnung
-  und GHCR-Namespace `ghcr.io/marcg-and` gemäss V1.2 dokumentiert.
-- Ignore-Regeln und S01-Sollkriterium gemäss Review ergänzt.
+- C01: BESTANDEN – drei gesunde Container und HTTP 200.
+- Testnachweis: [C01.txt](evidence/C01.txt).
 
-**Testergebnisse**
+**Offene Punkte:**
 
-- **S03 – BESTANDEN am 07.12.2026.** Git ignorierte die Passwortdateien.
-  POST lieferte HTTP 201, GET lieferte HTTP 200 mit unverändertem
-  Ticketinhalt. Der Browser zeigte die HTML-Tags wörtlich an.
-  Beleg: [S03.txt](evidence/S03.txt).
+- S01 und S02 gemeinsam mit Marc prüfen.
+- Registry-Erstveröffentlichung mit Marc koordinieren.
+- C02 und C03 gemeinsam mit Nicolas abschliessen.
+- Release-Tag und Image-Digests dokumentieren.
 
-**Offene Punkte**
+### Arbeitsjournal – Stufe 5 (Übergabestand)
 
-- **S01 – OFFEN.** Marc und Saathujan prüfen am vollständigen Compose-Stack
-  die Loopback-Bindung, die Netzmitgliedschaften und die Trennung von `web`
-  und `db:5432`.
-- **S02 – OFFEN.** Marc und Saathujan prüfen am vollständigen Compose-Stack
-  die Prozessrechte, `no-new-privileges` und die Secret-Mounts.
+- Datum: 07.12.2026 21:54 Uhr (MEZ)
+- Bearbeiter: kingops (Saathujan)
+- Branch: `feature/compose`
+- Dokumentationsstand: `9dc99d580c26c805374b20b3529d5bc03a8be6ee`
+- Build-Commit: `7412f0e85bc5262136ea5a157bba3e6b5dd802b3`
 
+**Durchgeführte Arbeiten:**
+
+- Docker Compose vollständig integriert.
+- Sicherheitstests S01 und S02 vorgeprüft.
+- Alle drei Images der Version 1.0.1 gebaut und in GHCR veröffentlicht.
+- SHA256-Image-Digests verifiziert und dokumentiert.
+- Git-Release-Tag `v1.0.1` veröffentlicht.
+- README-Merge-Konflikt gelöst und beide Arbeitsjournale erhalten.
+
+**Testergebnisse und Belege:**
+
+- C01: BESTANDEN.
+- C02: Registry-Push und Digest-Prüfung erfolgreich.
+- [GHCR-Push](evidence/13_GHCR_Push_1.0.1.png)
+- [Image-Digests](evidence/14_GHCR_Image_Digests.png)
+- [Git-Release-Tag](evidence/15_Git_Release_Tag.png)
+- [S01-Vorprüfung](evidence/S01-precheck.txt)
+- [S02-Vorprüfung](evidence/S02-precheck.txt)
+
+**Offene Punkte:**
+
+- Gemeinsame Abnahme S01 und S02 mit Marc.
+- Registry-Pull und Re-Deploy auf der zweiten Ubuntu-VM (C02/C03).
+- Review und Freigabe des Pull Requests.
 
 ## 4. Netzwerkschema
 
@@ -1149,6 +1176,188 @@ Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
   und die eingebundenen Secrets am vollständigen Compose-Stack.
 - Datum, Uhrzeit, Commit-SHAs und Prüfstatus werden bei der Übergabe im
   Arbeitsjournal in Kapitel 3 erfasst.
+
+## 9. Installation
+
+### 9.1 Voraussetzungen
+
+- Ubuntu Desktop 24.04 LTS gemäss Umsetzungskonzept V1.2
+- Docker Engine und Docker Compose
+- Git, curl und OpenSSL
+- Freier TCP-Port 8080
+- Internetzugang für den Image-Download
+
+Der lokale Integrationstest wurde auf Ubuntu 24.04.5 LTS über SSH durchgeführt.
+
+### 9.2 Repository und Umgebungsvariablen
+
+```bash
+git clone https://github.com/MarcG-and/Modul169_MFMSMNM_AlpineService.git ~/alpineservice-portal
+cd ~/alpineservice-portal
+test -e .env || cp .env.example .env
+```
+
+Die Datei `.env.example` enthält den Registry-Namensraum und die Anwendungsversion:
+
+```env
+REGISTRY_USER=marcg-and
+APP_VERSION=1.0.0
+```
+
+### 9.3 Secrets vorbereiten
+
+Vor der erstmaligen Installation prüfen, ob bereits Secret-Dateien oder Datenbank-Volumes vorhanden sind.
+
+```bash
+ls -la secrets/
+sudo docker volume ls
+```
+
+Nur bei einer Neuinstallation ohne bestehende Secrets und ohne vorhandenes Projektvolume:
+
+```bash
+mkdir -p secrets
+chmod 0700 secrets
+(umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/db_admin_password; openssl rand -hex 32 | tr -d '\n' > secrets/db_app_password)
+chmod 0444 secrets/db_admin_password secrets/db_app_password
+```
+
+Die Passwörter werden lokal generiert und niemals in Git veröffentlicht.
+
+### 9.4 Docker Compose
+
+Die zentrale Datei `compose.yaml` verwaltet die drei Dienste:
+
+| Service | Netzwerk | CPU-Limit | RAM-Limit |
+|---|---|---|---|
+| web | frontend-net | 0.25 | 64 MB |
+| api | frontend-net, backend-net | 0.50 | 256 MB |
+| db | backend-net | 0.50 | 256 MB |
+
+Die Datenbank verwendet das persistente Volume `db-data`.
+Die Startreihenfolge wird über Healthchecks und `depends_on` gesteuert.
+
+### 9.5 Images bauen und Anwendung starten
+
+```bash
+sudo docker compose config -q
+sudo docker compose build --pull
+sudo docker compose up -d --no-build --pull never --wait
+sudo docker compose ps
+```
+
+### 9.6 Funktionsprüfung
+
+```bash
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS http://127.0.0.1:8080/api/health
+```
+
+Die Webseite ist auf dem Docker-Host unter http://127.0.0.1:8080 erreichbar.
+
+### 9.7 Testergebnis C01
+
+- Datum: 07.12.2026
+- Compose-Commit: `c00f85b`
+- Compose-Validierung: erfolgreich
+- Image-Build: 3 von 3 erfolgreich
+- Containerstatus: 3 von 3 Healthy
+- Webseite, Web-Healthcheck und API-Healthcheck: HTTP 200
+
+**Status: BESTANDEN**
+
+Testnachweis: [C01.txt](evidence/C01.txt)
+
+**Visuelle Testnachweise C01**
+
+![Erfolgreicher Docker-Image-Build](evidence/C01-build.png)
+
+*Abbildung C01-1: Erfolgreicher Build aller drei Images mit Version 1.0.0.*
+
+![Docker-Containerstatus](evidence/C01-containers.png)
+
+*Abbildung C01-2: Alle drei Container laufen mit dem Status Healthy.*
+
+![Web- und API-Erreichbarkeit](evidence/C01-health.png)
+
+*Abbildung C01-3: Erfolgreiche HTTP-200-Antworten der Webseite und der Health-Endpunkte.*
+
+## 10. Registry und Re-Deploy
+
+### 10.1 GitHub Container Registry
+
+Die Images werden in der GitHub Container Registry (GHCR) versioniert bereitgestellt.
+
+| Image | Version |
+|---|---|
+| ghcr.io/marcg-and/alpineservice-web | 1.0.0, 1.0.1 |
+| ghcr.io/marcg-and/alpineservice-api | 1.0.0, 1.0.1 |
+| ghcr.io/marcg-and/alpineservice-db | 1.0.0, 1.0.1 |
+
+Bereits veröffentlichte Release-Tags werden nicht überschrieben.
+Bei Änderungen wird eine neue Versionsnummer vergeben.
+
+### 10.2 Veröffentlichung
+
+Die Erstveröffentlichung wird mit Marc koordiniert. Die Images werden als öffentliche Packages bereitgestellt und mit dem Projekt-Repository verknüpft.
+
+Zugangstokens und Secrets dürfen nicht veröffentlicht werden.
+
+**Status: Registry-Veröffentlichung erfolgreich.**
+
+- Erstveröffentlichung 1.0.0 durch Marc
+- Veröffentlichung 1.0.1 durch Saathujan
+- Datum: 07.12.2026
+- Build-Commit: `7412f0e85bc5262136ea5a157bba3e6b5dd802b3`
+- Build und Push: 3 von 3 erfolgreich
+
+#### Image-Digests der Version 1.0.1
+
+| Service | SHA256-Digest |
+|---|---|
+| API | `sha256:26ecadee0aae8ca9d2c4cb8e91f54c21b9d1b07e18928705b829422aeba5a426` |
+| DB | `sha256:c786f9e97aa872f40d2a4374a5c91dd8ad2b1b5d10e0def9dcf6b3f7a167aafd` |
+| Web | `sha256:b3f99654cb86e6b1d035de2347fd6959b52462f7d7050a054571c4838d248ea1` |
+
+Registry-Push und Digest-Prüfung erfolgreich.
+Pull- und Re-Deploy-Tests stehen noch aus.
+
+
+**Visuelle Testnachweise C02**
+
+![Erfolgreicher GHCR-Push](evidence/13_GHCR_Push_1.0.1.png)
+
+*Abbildung C02-1: Erfolgreicher Build und Push aller drei Images der Version 1.0.1.*
+
+![GHCR Image-Digests](evidence/14_GHCR_Image_Digests.png)
+
+*Abbildung C02-2: Verifikation der veröffentlichten Image-Digests und des Build-Commits.*
+
+
+![Git-Release-Tag](evidence/15_Git_Release_Tag.png)
+
+*Abbildung C02-3: Veröffentlichung und Verifikation des Git-Release-Tags v1.0.1.*
+
+### 10.3 Re-Deploy
+
+Nach erfolgreicher Veröffentlichung werden die Images auf einer zweiten lokalen Ubuntu-VM heruntergeladen und ohne erneuten Build gestartet.
+
+```bash
+sudo env REGISTRY_USER=marcg-and APP_VERSION=1.0.1 docker compose pull
+sudo env REGISTRY_USER=marcg-and APP_VERSION=1.0.1 docker compose up -d --wait --no-build --pull never
+sudo docker compose ps
+```
+
+### 10.4 Testübersicht
+
+| Test-ID | Beschreibung | Status |
+|---|---|---|
+| C01 | Syntax, Build und Start | BESTANDEN |
+| C02 | Registry-Push, Digests und Pull | OFFEN |
+| C03 | Re-Deploy auf zweiter VM | OFFEN |
+
+C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag `v1.0.1` wurde veröffentlicht und dem Build-Commit zugeordnet.
+
 
 ## 13. Backup/Restore
 

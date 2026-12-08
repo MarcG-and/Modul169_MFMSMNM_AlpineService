@@ -1,0 +1,34 @@
+C01 - Syntax und Build
+Projekt: AlpineService Portal
+Version: 1.0.0
+2026-12-07T13:50:56+00:00
+Basis-Commit: ca69ca8
+Branch: feature/compose
+
+1. Syntaxpruefung
+OK
+
+2. docker compose build --pull
+Ersttest: Alle drei Images erfolgreich gebaut (3/3).
+
+3. Start der Anwendung
+Ersttest: Zwei Netzwerke und ein Volume erstellt.
+Alle drei Container Healthy.
+
+4. Aktueller Containerstatus
+NAME                  IMAGE                                       COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+alpineservice-api-1   ghcr.io/marcg-and/alpineservice-api:1.0.0   "gunicorn --bind 0.0…"   api       4 minutes ago   Up 4 minutes (healthy)   5000/tcp
+alpineservice-db-1    ghcr.io/marcg-and/alpineservice-db:1.0.0    "docker-entrypoint.s…"   db        4 minutes ago   Up 4 minutes (healthy)   5432/tcp
+alpineservice-web-1   ghcr.io/marcg-and/alpineservice-web:1.0.0   "/docker-entrypoint.…"   web       4 minutes ago   Up 4 minutes (healthy)   127.0.0.1:8080->8080/tcp
+
+5. Erreichbarkeit
+Webseite: HTTP 200
+ok
+HTTP 200
+{"status":"ok"}
+
+HTTP 200
+
+Ergebnis des Ersttests C01: BESTANDEN
+
+Gepruefter Compose-Commit: c00f85b179e35835a96e43e1728eefe9941755a7
