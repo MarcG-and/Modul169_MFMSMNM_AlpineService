@@ -61,6 +61,41 @@ liegen noch keine Testergebnisse vor.
 
 
 
+### Arbeitsjournal – Stufe 4: Netzwerk und Sicherheit
+
+- **Datum und Uhrzeit der Übergabe:** Offen
+- **Verantwortlich:** Marc Greub
+- **Empfänger:** Saathujan, Stufe 5 Docker Compose und Registry
+
+**Commits**
+
+- `fe4ed5aba910853e737d41fd121404c7b8bfb212` – security: document logical and physical networks
+- `c545a2e9b04cbc1886ed2c84ac91207b4f866234` – security: document controls and verify S03
+- `c3b65395298ccbcaaeb0107b5f82e22245d7a57d` – security: align network documentation with concept v1.2
+- `085c1853b8420a565b75f90a4a7d50f04d94e498` – security: complete ignore rules and S01 criteria
+
+**Änderungen**
+
+- README-Kapitel 4 und 8 sowie beide Netzwerkschemata erstellt.
+- Loopback-Portzuordnung `127.0.0.1:8080:8080`, Docker-Netze, Secret-Zuordnung
+  und GHCR-Namespace `ghcr.io/marcg-and` gemäss V1.2 dokumentiert.
+- Ignore-Regeln und S01-Sollkriterium gemäss Review ergänzt.
+
+**Testergebnisse**
+
+- **S03 – BESTANDEN am 07.12.2026.** Git ignorierte die Passwortdateien.
+  POST lieferte HTTP 201, GET lieferte HTTP 200 mit unverändertem
+  Ticketinhalt. Der Browser zeigte die HTML-Tags wörtlich an.
+  Beleg: [S03.txt](evidence/S03.txt).
+
+**Offene Punkte**
+
+- **S01 – OFFEN.** Marc und Saathujan prüfen am vollständigen Compose-Stack
+  die Loopback-Bindung, die Netzmitgliedschaften und die Trennung von `web`
+  und `db:5432`.
+- **S02 – OFFEN.** Marc und Saathujan prüfen am vollständigen Compose-Stack
+  die Prozessrechte, `no-new-privileges` und die Secret-Mounts.
+
 ## 4. Netzwerkschema
 
 **Verantwortlich:** Marc Greub · **Branch:** `feature/security`
