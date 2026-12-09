@@ -1,0 +1,13 @@
+T01 - Ausgangslage zweite Maschine (Ubuntu Server)
+2026-12-08T23:02:07+00:00
+m169-docker
+1215184be1711454e6ba24d0b3d1c4442cef91e2
+
+$ docker ps -a
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+$ docker images
+IMAGE   ID             DISK USAGE   CONTENT SIZE   EXTRA
+
+$ docker volume ls
+DRIVER    VOLUME NAME

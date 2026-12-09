@@ -1,0 +1,176 @@
+C03 - Re-Deploy ohne Build auf zweiter Maschine
+2026-12-09T09:17:29+00:00
+m169-docker
+834f79b
+
+$ git diff --stat v1.0.1 HEAD -- compose.yaml
+
+$ docker compose down
+ Container alpineservice-web-1 Stopping 
+ Container alpineservice-web-1 Stopped 
+ Container alpineservice-web-1 Removing 
+ Container alpineservice-web-1 Removed 
+ Container alpineservice-api-1 Stopping 
+ Container alpineservice-api-1 Stopped 
+ Container alpineservice-api-1 Removing 
+ Container alpineservice-api-1 Removed 
+ Container alpineservice-db-1 Stopping 
+ Container alpineservice-db-1 Stopped 
+ Container alpineservice-db-1 Removing 
+ Container alpineservice-db-1 Removed 
+ Network alpineservice_backend-net Removing 
+ Network alpineservice_frontend-net Removing 
+ Network alpineservice_backend-net Removed 
+ Network alpineservice_frontend-net Removed 
+
+$ docker compose up -d --wait --no-build --pull never
+ Network alpineservice_backend-net Creating 
+ Network alpineservice_frontend-net Creating 
+ Network alpineservice_backend-net Created 
+ Container alpineservice-db-1 Creating 
+ Network alpineservice_frontend-net Created 
+ Container alpineservice-db-1 Created 
+ Container alpineservice-api-1 Creating 
+ Container alpineservice-api-1 Created 
+ Container alpineservice-web-1 Creating 
+ Container alpineservice-web-1 Created 
+ Container alpineservice-db-1 Starting 
+ Container alpineservice-db-1 Started 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-api-1 Starting 
+ Container alpineservice-api-1 Started 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-web-1 Starting 
+ Container alpineservice-web-1 Started 
+ Container alpineservice-web-1 Waiting 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-web-1 Healthy 
+
+$ docker compose ps
+NAME                  IMAGE                                       COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+alpineservice-api-1   ghcr.io/marcg-and/alpineservice-api:1.0.1   "gunicorn --bind 0.0…"   api       18 seconds ago   Up 12 seconds (healthy)   5000/tcp
+alpineservice-db-1    ghcr.io/marcg-and/alpineservice-db:1.0.1    "docker-entrypoint.s…"   db        18 seconds ago   Up 17 seconds (healthy)   5432/tcp
+alpineservice-web-1   ghcr.io/marcg-and/alpineservice-web:1.0.1   "/docker-entrypoint.…"   web       18 seconds ago   Up 6 seconds (healthy)    127.0.0.1:8080->8080/tcp
+
+$ docker compose images
+CONTAINER             REPOSITORY                            TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+alpineservice-api-1   ghcr.io/marcg-and/alpineservice-api   1.0.1               linux/amd64         26ecadee0aae        215MB               44 hours ago
+alpineservice-db-1    ghcr.io/marcg-and/alpineservice-db    1.0.1               linux/amd64         c786f9e97aa8        420MB               44 hours ago
+alpineservice-web-1   ghcr.io/marcg-and/alpineservice-web   1.0.1               linux/amd64         b3f99654cb86        81.5MB              44 hours ago
+
+$ curl -sS -i http://127.0.0.1:8080/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 09 Dec 2026 09:19:13 GMT
+Content-Type: text/plain
+Content-Length: 2
+Connection: keep-alive
+
+ok
+$ curl -sS -i http://127.0.0.1:8080/api/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Wed, 09 Dec 2026 09:19:13 GMT
+Content-Type: application/json
+Content-Length: 16
+Connection: keep-alive
+
+{"status":"ok"}
+
+$ curl -sS -i -H Content-Type: application/json -d {"title":"Re-Deploy Test","description":"C03 zweite VM ohne Build"} http://127.0.0.1:8080/api/tickets
+HTTP/1.1 201 CREATED
+Server: nginx
+Date: Wed, 09 Dec 2026 09:19:13 GMT
+Content-Type: application/json
+Content-Length: 130
+Connection: keep-alive
+
+{"id":4117,"title":"Re-Deploy Test","description":"C03 zweite VM ohne Build","status":"open","created_at":"2026-12-09T09:19:13Z"}
+
+$ count
+Tickets: 4117
+
+$ docker compose restart
+ Container alpineservice-api-1 Restarting 
+ Container alpineservice-web-1 Restarting 
+ Container alpineservice-db-1 Restarting 
+ Container alpineservice-db-1 Started 
+ Container alpineservice-web-1 Started 
+ Container alpineservice-api-1 Started 
+
+$ docker compose up -d --wait --no-build --pull never
+ Container alpineservice-web-1 Running 
+ Container alpineservice-api-1 Running 
+ Container alpineservice-db-1 Running 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-web-1 Waiting 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-web-1 Healthy 
+
+$ count
+Tickets: 4117
+
+$ docker compose down
+ Container alpineservice-web-1 Stopping 
+ Container alpineservice-web-1 Stopped 
+ Container alpineservice-web-1 Removing 
+ Container alpineservice-web-1 Removed 
+ Container alpineservice-api-1 Stopping 
+ Container alpineservice-api-1 Stopped 
+ Container alpineservice-api-1 Removing 
+ Container alpineservice-api-1 Removed 
+ Container alpineservice-db-1 Stopping 
+ Container alpineservice-db-1 Stopped 
+ Container alpineservice-db-1 Removing 
+ Container alpineservice-db-1 Removed 
+ Network alpineservice_backend-net Removing 
+ Network alpineservice_frontend-net Removing 
+ Network alpineservice_frontend-net Removed 
+ Network alpineservice_backend-net Removed 
+
+$ docker compose up -d --wait --no-build --pull never
+ Network alpineservice_backend-net Creating 
+ Network alpineservice_frontend-net Creating 
+ Network alpineservice_backend-net Created 
+ Container alpineservice-db-1 Creating 
+ Network alpineservice_frontend-net Created 
+ Container alpineservice-db-1 Created 
+ Container alpineservice-api-1 Creating 
+ Container alpineservice-api-1 Created 
+ Container alpineservice-web-1 Creating 
+ Container alpineservice-web-1 Created 
+ Container alpineservice-db-1 Starting 
+ Container alpineservice-db-1 Started 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-api-1 Starting 
+ Container alpineservice-api-1 Started 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-web-1 Starting 
+ Container alpineservice-web-1 Started 
+ Container alpineservice-api-1 Waiting 
+ Container alpineservice-db-1 Waiting 
+ Container alpineservice-web-1 Waiting 
+ Container alpineservice-api-1 Healthy 
+ Container alpineservice-db-1 Healthy 
+ Container alpineservice-web-1 Healthy 
+
+$ count
+Tickets: 4117
+
+$ ss -ltn ( sport = :8080 or sport = :5000 or sport = :5432 )
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096       127.0.0.1:8080      0.0.0.0:*          
+Ergebnis: Start ohne Build aus GHCR, Ticket nach Restart und Neuerstellung erhalten, nur 127.0.0.1:8080 veroeffentlicht - BESTANDEN
