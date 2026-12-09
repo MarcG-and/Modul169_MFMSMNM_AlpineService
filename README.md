@@ -2,6 +2,8 @@
 
 Modul 169 – Services mit Containern bereitstellen
 
+**Dokumentationsstand: 09.12.2026.** Grundlage ist der Projektstand `04babba` aus dem ZIP-Export.
+
 ## 1. Projektbeschreibung
 
 Das AlpineService Portal ist ein lokales IT-Ticketportal für ein KMU.
@@ -31,9 +33,10 @@ unter `/api/` an `api:5000` weiter. Die API greift auf `db:5432` zu.
 `backend-net` ist ein internes Docker-Netz. PostgreSQL speichert die Daten
 im Volume `db-data` unter `/var/lib/postgresql/data`.
 
-Der Compose-Projektname lautet `alpineservice`. Als Zielumgebung ist Ubuntu
-Server 24.04 LTS auf `amd64` vorgesehen. Die Teamfreigabe sowie die effektiven
-VM- und Netzwerkdaten werden nach der gemeinsamen Prüfung eingetragen.
+Der Compose-Projektname lautet `alpineservice`. Die Zielumgebung
+verwendet Ubuntu 24.04 LTS auf `amd64`. Die bereits verwendete
+Integrationsumgebung, die Netzwerkschnittstelle für den Portalzugriff
+und die Portfreigabe sind in Kapitel 4.3 dokumentiert.
 
 ## 3. Aufgaben und Arbeitsjournal
 
@@ -56,8 +59,8 @@ den Branch vor dem Merge in `main`. Die Commits bleiben beim Merge einzeln
 sichtbar.
 
 Jeder Übergabeeintrag enthält Datum und Uhrzeit, Name, Commit-SHA,
-Änderungen, Testergebnisse, Belege und offene Punkte. Zum Projektstart
-liegen noch keine Testergebnisse vor.
+Änderungen, Testergebnisse, Belege und offene Punkte. Die datierten
+Übergaben erfassen den Prüfstand zum jeweiligen Zeitpunkt.
 
 
 
@@ -66,6 +69,12 @@ liegen noch keine Testergebnisse vor.
 | Datum / Zeit | Name / Stufe | Commit-SHA | Änderungen | Tests / Belege | Offene Punkte |
 | --- | --- | --- | --- | --- | --- |
 | 06.12.2026 22:27 (Merge 07.12.2026 08:39) | Marko Strainovic / 3 Datenbank | 701b9fe, b96395f; Merge 7e4b3ea (PR #4) | `db/Dockerfile`, `db/init.sh`, `db/init.sql`; README Kap. 7 und 13 | D01–D03 BESTANDEN, Integration Web → API → DB; `evidence/D01.txt`, `D02.txt`, `D02-web.png`, `D03.txt` | D02/D03 nach Compose wiederholen; S01/S02 am Compose-Stack (Marc, Saathujan) |
+| 07.12.2026, 10:26–10:27 MEZ | Marc Greub / 4 Sicherheit | `fe4ed5a` | Git-Ignore-Regeln, SQL-Parameter und Textausgabe im Browser geprüft. | **S03 bestanden**. POST `201`, GET `200` und Testticket mit wörtlich angezeigten HTML-Tags. [S03.txt](evidence/S03.txt) | Ergebnis gehört zum isolierten Teststack. |
+| 07.12.2026, 15:42–15:43 MEZ | Saathujan / 5 Compose-Vorprüfung | `dfffdb39` | Portfreigaben, Netztrennung, Prozessrechte und Secret-Mounts am Compose-Stack mit Tag `1.0.0` geprüft. | Messwerte zu S01 und S02. [S01-Vorprüfung](evidence/S01-precheck.txt), [S02-Vorprüfung](evidence/S02-precheck.txt) | Nachprüfung des aktuellen Standes auf Marcs VM ausstehend. |
+| 07.12.2026 | Marc Greub / Registry-Übergabe | `7412f0e` (Build-Stand) | Images für `web`, `api` und `db` gebaut und erstmals mit Tag `1.0.0` zu GHCR gepusht. Packages veröffentlicht, mit dem Gruppenrepository verknüpft und Saathujan `Write` erteilt. | Drei Images `Built` und `Pushed`. Befehle und Ergebnisse in [Kapitel 10.2.1](#1021-erstveröffentlichung-der-version-100-durch-marc). | Übergabe erfolgt. Version `1.0.1` wurde anschliessend von Saathujan veröffentlicht. |
+| 09.12.2026 (Dokumentationsnachtrag) | Marc Greub / 4 Netzwerk und Sicherheit | `04babba` (ZIP-Basis) | Vorhandene Schemata, Sicherheitsbefehle, Prüfstatus und Risikotabelle in der Dokumentation abgeglichen. | S01 und S02 für den bisherigen Prüfstand als **bestanden** nachgetragen. [Logisches Schema](evidence/network-logical.png), [Physisches Schema](evidence/network-physical.png) | Stand vor der Übernahme auf die Ubuntu-VM. |
+| 09.12.2026 | Marc Greub / 4 Sicherheit | `6383178` (README), `384a7ea` (Build-Kontexte) | README übernommen und drei `.dockerignore`-Dateien angelegt. | Compose-Konfiguration gültig. Build von `web`, `api` und `db` mit Tag `dockerignore-check` erfolgreich. | Erledigt. |
+| 09.12.2026, 14:07:30 und 14:11:54 MEZ | Marc Greub / 4 Sicherheit | `384a7ea` | S01 und S02 auf der Ubuntu-VM im Prüfprojekt `alpineservice-sicherheit` wiederholt. | **S01 und S02 bestanden**. [S01.txt](evidence/S01.txt), [S02.txt](evidence/S02.txt) | Erledigt. |
 
 ### Arbeitsjournal – Stufe 5 (Zwischenstand)
 
@@ -149,10 +158,12 @@ zusätzlich `internal: true`. API und Datenbank bleiben containerintern.
 ### 4.2 Physisches Netzwerkschema
 
 Das [physische Netzwerkschema](evidence/network-physical.png) zeigt
-Browser und Docker auf derselben Ubuntu-VM. Der Webzugriff läuft
-ausschliesslich über das Loopback-Interface `lo` der VM.
-S01 prüft die Erreichbarkeit und die Portbindung am vollständigen
-Compose-Stack auf diesem Host.
+Browser und Docker auf derselben Ubuntu-VM. Die HTTP-Anfrage geht an
+`http://localhost:8080` über das Loopback-Interface `lo` der VM. Docker
+leitet Port `127.0.0.1:8080` an den Port `8080` des Web-Containers weiter.
+Die internen Zugriffswege von Web zur API und von der API zur Datenbank
+zeigt das [logische Netzwerkschema](evidence/network-logical.png).
+[S01](#84-sicherheitsprüfungen) prüft Erreichbarkeit, Bindung und Netztrennung.
 
 ### 4.3 Integrationsumgebung
 
@@ -1110,9 +1121,17 @@ Die Netzwerkschemata und die Integrationsumgebung stehen in Kapitel 4.
 mit dem internen `backend-net` verbunden. `web` bindet den Host-Port
 ausschliesslich an `127.0.0.1` mit der Portzuordnung
 `127.0.0.1:8080:8080`. Die Ports `5000` der API und `5432` der Datenbank
-bleiben containerintern. S01 prüft den Zugriff über
+bleiben containerintern. S01 prüft den lokalen HTTP-Zugriff über
 `http://localhost:8080`, die Host-Portbindung und die Netztrennung auf
 dem Docker-Host am vollständigen Compose-Stack.
+
+Die API verbindet die beiden Netze auf Anwendungsebene. Der Reverse Proxy
+erreicht `api:5000` im Frontend-Netz, und die API erreicht `db:5432` im
+Backend-Netz. Ein `5000/tcp`- oder `5432/tcp`-Eintrag ohne Host-Zuordnung
+in `docker compose ps` bezeichnet einen Container-Port. Beim Webdienst
+weist `127.0.0.1:8080->8080/tcp` die tatsächliche Veröffentlichung nach.
+Der direkte Verbindungsversuch aus `web` zur Datenbank wird per DNS-Namen
+und per IP geprüft.
 
 ### 8.2 Secrets und Prozessrechte
 
@@ -1132,9 +1151,17 @@ Auf einem frischen Zielhost werden beide Passwortdateien einmalig mit
 OpenSSL erzeugt. Bei einem bestehenden Datenvolume bleiben die
 zugehörigen Passwortdateien erhalten.
 
-Für alle drei Dienste ist `no-new-privileges:true` vorgesehen. S02 prüft
-die Prozessrechte, diese Einstellung und die eingebundenen Secrets am
-vollständigen Compose-Stack.
+Für alle drei Dienste ist `no-new-privileges:true` gesetzt. Die Option
+verhindert, dass ein laufender Prozess beim Ausführen eines Programms
+zusätzliche Rechte erlangt. Gunicorn läuft mit UID `10001` und NGINX mit
+UID `101`. Beim PostgreSQL-Container ist die UID des laufenden
+Datenbankprozesses massgeblich. Die Vorprüfung zeigt `70` für `postgres`.
+
+Die API erhält den Pfad zur Passwortdatei über `DB_PASSWORD_FILE`.
+PostgreSQL liest sein Administrationspasswort über `POSTGRES_PASSWORD_FILE`.
+Das Initialisierungsskript der Datenbank verwendet zusätzlich
+`db_app_password` für die Anwendungsrolle. Mit `docker inspect` lassen sich
+Mount-Ziele und Schreibschutz prüfen, ohne Passwortwerte auszulesen.
 
 ### 8.3 Eingaben, Images und Ressourcen
 
@@ -1150,13 +1177,78 @@ vorgesehen, für `api` und `db` je `0.50 CPU` und `256 MiB`. PostgreSQL
 speichert die Daten im Volume `db-data`. Der Nachweis für Backup und
 Restore steht bei D03.
 
+Der erste Registry-Push und die tatsächlich verwendeten Befehle sind in
+[Kapitel 10.2.1](#1021-erstveröffentlichung-der-version-100-durch-marc) dokumentiert.
+
 ### 8.4 Sicherheitsprüfungen
+
+Marc wiederholte S01 und S02 am 09.12.2026 auf der Ubuntu-VM
+mit Commit `384a7ea`. S01 begann um 14:07:30 Uhr MEZ, S02 um
+14:11:54 Uhr MEZ. Die Vorprüfung gehört zu `dfffdb39` und
+S03 zum separat geprüften Commit `fe4ed5a`.
 
 | ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
 | --- | --- | --- | --- | --- |
-| S01 | `http://localhost:8080/health` liefert auf dem Docker-Host HTTP 200. Compose veröffentlicht nur `web` auf `127.0.0.1:8080`. API und DB haben keine veröffentlichten Host-Ports. Die Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Verbindungsversuch von `web` zu `db:5432` scheitert. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S01.txt` |
-| S02 | Prozessrechte, `no-new-privileges` und Secret-Mounts entsprechen Kapitel 8.2. | Prüfung am vollständigen Compose-Stack ausstehend. | OFFEN | `evidence/S02.txt` |
+| S01 | Web-Healthcheck liefert HTTP 200. Nur `web` veröffentlicht `127.0.0.1:8080`. Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Zugriff von `web` auf `db:5432` scheitert. | Web und API HTTP `200`. Einzige Host-Freigabe `127.0.0.1:8080` für `web`. Netzzuordnung wie in Kapitel 4 und Backend `internal=true`. DB-Direktzugriff per DNS und IP je Exit-Code `1`. | **BESTANDEN** | [S01.txt](evidence/S01.txt) |
+| S02 | Dienste laufen ohne Root-Rechte. Alle drei Container verwenden `no-new-privileges`. Die Secret-Mounts entsprechen Kapitel 8.2 und sind schreibgeschützt. | UIDs `101`, `10001` und `70`. Alle Dienste mit `NoNewPrivs: 1` und `privileged=false`. Web ohne Secrets, API mit App-Secret, DB mit Admin- und App-Secret. Alle Secret-Mounts `RW=false`. | **BESTANDEN** | [S02.txt](evidence/S02.txt) |
 | S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
+
+#### 8.4.1 S01 Netzwerk und Portbindung
+
+Die folgenden Aufrufe zeigen, wie sich die Messwerte des bisherigen
+Compose-Projekts `alpineservice` nachvollziehen lassen. Die Vorprüfung
+belegt die Ausgaben und der Abschnitt 8.6 enthält den vollständigen
+Ablauf für die aktuelle VM-Nachprüfung. [S01-Vorprüfung](evidence/S01-precheck.txt)
+
+| Prüfung | Befehl zur Reproduktion | Messwert der Vorprüfung |
+| --- | --- | --- |
+| Netzmitgliedschaften und Isolation | `sudo docker network inspect alpineservice_frontend-net alpineservice_backend-net` | Frontend `web` und `api`, `internal=false`. Backend `api` und `db`, `internal=true`. |
+| Veröffentlichte Ports | `sudo docker compose ps` | `web` mit `127.0.0.1:8080->8080/tcp`. Die Anzeigen `5000/tcp` und `5432/tcp` blieben containerintern. |
+| HTTP auf der VM | `curl -fsS -w '\nHTTP %{http_code}\n' http://127.0.0.1:8080/health` | Der Web-Healthcheck lieferte `ok` und HTTP `200`. |
+| Direkter DB-Zugriff ab Web | `sudo docker compose exec -T web nc -w 3 db 5432 </dev/null`. Die Prüfung per IP verwendet die zum Testzeitpunkt ermittelte DB-IP. | Der DNS-Versuch lieferte `nc: bad address 'db'`. Der Versuch zur damaligen IP `172.18.0.2` scheiterte ebenfalls. Beide hatten Exit-Code `1`. |
+
+#### 8.4.2 S02 Prozessrechte und Secrets
+
+| Prüfung | Befehl zur Reproduktion | Messwert der Vorprüfung |
+| --- | --- | --- |
+| NGINX-Benutzer | `sudo docker compose exec -T web id` | UID `101` (`nginx`). |
+| Gunicorn-Benutzer | `sudo docker compose exec -T api id` | UID `10001`. |
+| PostgreSQL-Prozesse | `sudo docker compose top db` | Die laufenden PostgreSQL-Prozesse hatten UID `70`. |
+| Rechteerhöhung | `docker inspect` mit `.HostConfig.SecurityOpt` wie unten gezeigt | Bei allen drei Containern `no-new-privileges:true`. |
+| Secret-Zuordnung und Schreibschutz | `docker inspect` mit `.Mounts` wie unten gezeigt | Web ohne Secret, API mit App-Secret, DB mit Admin- und App-Secret. Bei jedem Secret `RW=false`. |
+
+Die beiden Inspect-Aufrufe verwenden die Containernamen aus dem
+Vorprüfungsprotokoll. Die Ausgabe enthält die Mount-Ziele und den
+Schreibstatus. [S02-Vorprüfung](evidence/S02-precheck.txt)
+
+~~~bash
+sudo docker inspect --format '{{.Name}} {{json .HostConfig.SecurityOpt}}' \
+  alpineservice-web-1 alpineservice-api-1 alpineservice-db-1
+
+sudo docker inspect --format '{{.Name}}{{range .Mounts}} {{.Destination}} RW={{.RW}}{{end}}' \
+  alpineservice-web-1 alpineservice-api-1 alpineservice-db-1
+~~~
+
+#### 8.4.3 S03 Eigenes Prüfprotokoll
+
+Marc verwendete für S03 am Commit `fe4ed5a` die folgenden Git-Befehle.
+[S03-Prüfprotokoll](evidence/S03.txt)
+
+~~~bash
+git check-ignore -v -- .env secrets/db_admin_password secrets/db_app_password
+git ls-files -- secrets
+~~~
+
+| Prüfung | Vorgehen | Beobachtetes Ergebnis |
+| --- | --- | --- |
+| Git-Ignore-Regeln | `git check-ignore -v` für `.env` und beide Secret-Dateien | `.gitignore` Zeile 2 deckte `.env` ab, Zeile 3 beide Secret-Dateien. |
+| Versionierte Dateien | `git ls-files -- secrets` | `secrets/.gitkeep` war der einzige Eintrag. |
+| Ticket anlegen und abrufen | `POST /api/tickets` mit dem unten gezeigten Testticket, danach `GET /api/tickets` | POST lieferte `201 Created` und Ticket-ID `1`. GET lieferte `200 OK` mit unverändertem Titel und Beschreibungstext. |
+| Browser und Quellcode prüfen | Ticket im Webinterface angezeigt. SQL-Parameter in `api/app.py` und Textausgabe in `web/app.js` geprüft. | Der Browser zeigte `<b>Hinweis</b>` wörtlich an. Das SQL-Statement erhielt Titel und Beschreibung als getrennte Parameter. |
+
+~~~json
+{"title":"S03 O'Connor","description":"<b>Hinweis</b>"}
+~~~
 
 ### 8.5 Übergabe
 
@@ -1168,26 +1260,215 @@ geprüften Git-Ignore-Regeln sowie der bestandene Sicherheitsnachweis
 [S03.txt](evidence/S03.txt). Sathujan übernimmt die Netzwerk- und
 Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
 
-**Offene Punkte**
+**Abschluss der Sicherheitsprüfung**
 
-- S01 – Marc und Sathujan prüfen den Client-Zugriff, die veröffentlichten
-  Ports und die Netztrennung am vollständigen Compose-Stack.
-- S02 – Marc und Sathujan prüfen die Prozessrechte, `no-new-privileges`
-  und die eingebundenen Secrets am vollständigen Compose-Stack.
-- Datum, Uhrzeit, Commit-SHAs und Prüfstatus werden bei der Übergabe im
-  Arbeitsjournal in Kapitel 3 erfasst.
+Die README und die Build-Kontexte wurden auf der Ubuntu-VM übernommen.
+S01 und S02 sind am Commit `384a7ea` bestanden.
+[S01.txt](evidence/S01.txt), [S02.txt](evidence/S02.txt)
+
+### 8.6 Nachprüfung auf der Ubuntu-VM
+
+**Status: BESTANDEN.** Marc führte S01 und S02 am 09.12.2026 auf
+der Ubuntu-VM am Commit `384a7ea` aus. Der Ablauf bleibt reproduzierbar.
+
+#### Prüfstand vorbereiten
+
+Führe die Prüfung aus dem Hauptordner deines bestehenden
+AlpineService-Repositories auf deinem Arbeitsbranch aus. Halte den
+zu prüfenden Code und die Build-Dateien vor dem Test in einem Commit fest.
+Prüfe den Arbeitsstand und notiere den Commit.
+
+~~~bash
+git status --short --branch
+git log -1 --oneline
+git rev-parse HEAD
+~~~
+
+Prüfe, ob Port `8080` frei ist und noch kein Datenvolume für das
+Prüfprojekt existiert. Erzeuge in der frischen Prüfkopie die Secrets nach
+Kapitel 9.3. Bei einem bestehenden Prüfvolume verwende die zugehörigen
+Secret-Dateien.
+
+~~~bash
+ss -ltn 'sport = :8080'
+sudo docker volume ls --filter name=alpineservice-sicherheit_db-data
+~~~
+
+Die folgenden Befehle verwenden den separaten Compose-Projektnamen
+`alpineservice-sicherheit` und ein lokales Tag mit der Kurz-SHA des
+geprüften Commits. Führe alle weiteren Blöcke im selben Terminal aus.
+
+~~~bash
+pruef_sha=$(git rev-parse --short HEAD)
+
+compose_sicherheit() {
+  sudo env REGISTRY_USER=marcg-and APP_VERSION="s01-s02-$pruef_sha" \
+    docker compose --env-file .env.example -p alpineservice-sicherheit "$@"
+}
+
+compose_sicherheit config -q &&
+compose_sicherheit build --pull &&
+compose_sicherheit up -d --wait --no-build --pull never &&
+compose_sicherheit ps
+~~~
+
+Fahre weiter, sobald alle drei Dienste `healthy` sind.
+
+#### S01: Netzwerk und Portbindung dokumentieren
+
+~~~bash
+{
+  printf 'S01 - Netzwerk und Portbindung\n'
+  date -Iseconds
+  git rev-parse HEAD
+  curl -fsS -w '\nHTTP %{http_code}\n' http://127.0.0.1:8080/health
+  curl -fsS -w '\nAPI HTTP %{http_code}\n' http://127.0.0.1:8080/api/health
+  compose_sicherheit ps
+  sudo docker network inspect \
+    --format '{{.Name}} internal={{.Internal}} {{range .Containers}}{{.Name}} {{end}}' \
+    alpineservice-sicherheit_frontend-net alpineservice-sicherheit_backend-net
+
+  db_id=$(compose_sicherheit ps -q db)
+  db_ip=$(sudo docker inspect \
+    --format '{{(index .NetworkSettings.Networks "alpineservice-sicherheit_backend-net").IPAddress}}' \
+    "$db_id")
+
+  compose_sicherheit exec -T web nc -w 3 db 5432 </dev/null
+  printf 'Exit-Code DB-Zugriff über DNS: %s\n' "$?"
+
+  if [ -n "$db_ip" ]; then
+    compose_sicherheit exec -T web nc -w 3 "$db_ip" 5432 </dev/null
+    printf 'Exit-Code DB-Zugriff über IP: %s\n' "$?"
+  else
+    printf 'DB-IP konnte nicht ermittelt werden. IP-Prüfung ausstehend.\n'
+  fi
+} 2>&1 | tee evidence/S01.txt
+~~~
+
+Erwartet werden HTTP `200`, die einzige Host-Portbindung
+`127.0.0.1:8080->8080/tcp` und die Netzmitgliedschaften aus Kapitel 4.
+Beide direkten DB-Verbindungen müssen wegen der Netztrennung scheitern.
+Wenn `nc` fehlt oder die DB-IP nicht ermittelt werden kann, bleibt der
+betroffene Verbindungsnachweis ausstehend.
+
+#### S02: Prozessrechte und Secret-Mounts dokumentieren
+
+~~~bash
+{
+  printf 'S02 - Prozessrechte und Secrets\n'
+  date -Iseconds
+  git rev-parse HEAD
+
+  for dienst in web api db; do
+    printf '\nDienst: %s\n' "$dienst"
+    compose_sicherheit exec -T "$dienst" grep -E '^(Uid|NoNewPrivs):' /proc/1/status
+    container_id=$(compose_sicherheit ps -q "$dienst")
+    sudo docker inspect --format \
+      '{{.Name}} privileged={{.HostConfig.Privileged}} security={{json .HostConfig.SecurityOpt}}' \
+      "$container_id"
+    sudo docker inspect --format \
+      '{{range .Mounts}}{{printf "%s RW=%t\n" .Destination .RW}}{{end}}' \
+      "$container_id"
+  done
+} 2>&1 | tee evidence/S02.txt
+~~~
+
+Erwartet werden die Prozess-UIDs `101`, `10001` und `70` sowie
+`NoNewPrivs: 1` und `privileged=false`. Vergleiche die aufgeführten
+`/run/secrets/`-Mounts mit Kapitel 8.2. Alle Secret-Mounts müssen `RW=false`
+anzeigen. Für das Datenvolume von PostgreSQL ist `RW=true` vorgesehen.
+
+Werte beide Protokolle anhand der Soll-Ergebnisse in Kapitel 8.4 aus und
+trage das Ergebnis für den tatsächlich geprüften Commit ein. Zum Stoppen
+des Prüfprojekts genügt `compose_sicherheit stop`.
+
+Befehlsreferenzen [Docker network inspect](https://docs.docker.com/reference/cli/docker/network/inspect/),
+[Docker compose exec](https://docs.docker.com/reference/cli/docker/compose/exec/).
+
+### 8.7 Risiken und Massnahmen
+
+| ID | Risiko | Massnahme im Projekt | Prüfung und Beleg |
+| --- | --- | --- | --- |
+| R1 | Web, API oder Datenbank sind über unerwartete Host-Ports erreichbar. | Nur der Webdienst ist über `127.0.0.1:8080` veröffentlicht. API und Datenbank verwenden ihre Container-Ports. | S01 prüft HTTP-Zugriff und Host-Portbindungen. [S01-Vorprüfung](evidence/S01-precheck.txt) |
+| R2 | Der Web-Container kann direkt auf PostgreSQL zugreifen. | Zwei Netze trennen Web- und Datenbankdienst. Nur die API ist in beiden Netzen. `backend-net` ist intern. | S01 prüft Netzmitgliedschaften und den direkten DB-Zugriff per DNS und IP. [S01-Vorprüfung](evidence/S01-precheck.txt) |
+| R3 | Anwendungsprozesse laufen mit zu hohen Rechten. | NGINX, Gunicorn und PostgreSQL laufen mit eigenen UIDs. Für alle Dienste ist `no-new-privileges:true` gesetzt. | S02 prüft Prozess-UIDs und die Sicherheitsoption. [S02-Vorprüfung](evidence/S02-precheck.txt) |
+| R4 | Passwortdateien gelangen in Git, einen Build-Kontext oder einen unbeteiligten Container. | `.gitignore` schützt die lokalen Passwortdateien und `.env` vor versehentlichem Hinzufügen. Compose bindet die benötigten Secrets je Dienst schreibgeschützt ein. Die drei `.dockerignore`-Dateien begrenzen die Build-Kontexte. | S02 prüft Secret-Mounts, S03 die Git-Regeln. Der Build mit `.dockerignore` war erfolgreich. [S02-Vorprüfung](evidence/S02-precheck.txt), [S03.txt](evidence/S03.txt) |
+| R5 | Benutzereingaben werden als SQL oder HTML interpretiert. | Die API verwendet SQL-Parameter. Die Weboberfläche gibt Ticketfelder mittels `textContent` aus. | S03 prüft Quellcode, API und Browser mit einem fiktiven Ticket. [S03.txt](evidence/S03.txt) |
+| R6 | Tickets gehen bei der Neuerstellung eines Containers oder bei Datenverlust verloren. | PostgreSQL verwendet `db-data`. Das Team dokumentiert Backup und Restore anhand einer separaten Testdatenbank. | D02 prüft Persistenz, D03 den Restore. [D02.txt](evidence/D02.txt), [D03.txt](evidence/D03.txt) |
+| R7 | Unberechtigte Personen publizieren Images oder ein bestehendes Release wird überschrieben. | GHCR-Schreibrechte wurden gezielt pro Package vergeben. Das Team verwendet versionierte Tags und dokumentiert Image-Digests. | Der erste Push ist in Kapitel 10.2.1 protokolliert. C02 belegt Push und Digests für `1.0.1`. Die Pull-Prüfung steht aus. [GHCR-Digests](evidence/14_GHCR_Image_Digests.png) |
+
+### 8.8 Build-Kontexte absichern
+
+**Stand: umgesetzt und geprüft.** Marc legte alle drei Dateien an und
+baute `web`, `api` und `db` am 09.12.2026 erfolgreich mit Tag
+`dockerignore-check`. Die Dateien sind im Commit `384a7ea` enthalten.
+
+Compose baut mit den Kontexten `./web`, `./api` und `./db`. Docker liest
+die jeweilige `.dockerignore` im Wurzelordner des Kontexts. Die Regeln
+lassen den Dockerfile und die in der jeweiligen `COPY`-Anweisung
+benötigten Quelldateien zu. Bei neuen `COPY`-Quellen die Liste ergänzen.
+[Docker-Dokumentation zu Build-Kontexten](https://docs.docker.com/build/concepts/context/#dockerignore-files)
+
+| Datei | Für den Build vorgesehene Dateien |
+| --- | --- |
+| `web/.dockerignore` | `Dockerfile`, `nginx.conf`, `index.html`, `style.css`, `app.js` |
+| `api/.dockerignore` | `Dockerfile`, `requirements.txt`, `app.py` |
+| `db/.dockerignore` | `Dockerfile`, `init.sh`, `init.sql` |
+
+**`web/.dockerignore`**
+
+~~~text
+*
+!Dockerfile
+!nginx.conf
+!index.html
+!style.css
+!app.js
+~~~
+
+**`api/.dockerignore`**
+
+~~~text
+*
+!Dockerfile
+!requirements.txt
+!app.py
+~~~
+
+**`db/.dockerignore`**
+
+~~~text
+*
+!Dockerfile
+!init.sh
+!init.sql
+~~~
+
+Prüfe nach dem Anlegen der Dateien die Compose-Konfiguration und den
+Build mit einem eigenen lokalen Image-Tag.
+
+~~~bash
+sudo env REGISTRY_USER=marcg-and APP_VERSION=dockerignore-check \
+  docker compose --env-file .env.example config -q &&
+sudo env REGISTRY_USER=marcg-and APP_VERSION=dockerignore-check \
+  docker compose --env-file .env.example build --pull
+~~~
+
+Wenn alle drei Images erfolgreich gebaut sind, können die drei Dateien
+zusammen committet und die Build-Prüfung im Arbeitsjournal erfasst werden.
 
 ## 9. Installation
 
 ### 9.1 Voraussetzungen
 
-- Ubuntu Desktop 24.04 LTS gemäss Umsetzungskonzept V1.2
+- Ubuntu 24.04 LTS auf `amd64` gemäss Projektziel
 - Docker Engine und Docker Compose
 - Git, curl und OpenSSL
 - Freier TCP-Port 8080
 - Internetzugang für den Image-Download
 
-Der lokale Integrationstest wurde auf Ubuntu 24.04.5 LTS über SSH durchgeführt.
+Der dokumentierte Integrationstest lief auf Ubuntu 24.04.5 LTS über SSH.
+Die dabei erfassten Daten stehen in Kapitel 4.3.
 
 ### 9.2 Repository und Umgebungsvariablen
 
@@ -1299,8 +1580,8 @@ Bei Änderungen wird eine neue Versionsnummer vergeben.
 
 ### 10.2 Veröffentlichung
 
-Die Erstveröffentlichung wird mit Marc koordiniert. Die Images werden als öffentliche Packages bereitgestellt und mit dem Projekt-Repository verknüpft.
-
+Marc hat die Erstveröffentlichung durchgeführt. Die drei Images sind
+als öffentliche Packages mit dem Projekt-Repository verknüpft.
 Zugangstokens und Secrets dürfen nicht veröffentlicht werden.
 
 **Status: Registry-Veröffentlichung erfolgreich.**
@@ -1311,7 +1592,38 @@ Zugangstokens und Secrets dürfen nicht veröffentlicht werden.
 - Build-Commit: `7412f0e85bc5262136ea5a157bba3e6b5dd802b3`
 - Build und Push: 3 von 3 erfolgreich
 
-#### Image-Digests der Version 1.0.1
+#### 10.2.1 Erstveröffentlichung der Version 1.0.0 durch Marc
+
+Am 07.12.2026 baute Marc die drei Images der Version `1.0.0` auf seiner Ubuntu-VM
+und publizierte sie als `MarcG-and` in GHCR. Er nutzte dazu eine separate
+Arbeitskopie des Branches `feature/compose` und den Commit `7412f0e`.
+
+~~~bash
+git clone -b feature/compose https://github.com/MarcG-and/Modul169_MFMSMNM_AlpineService.git ~/alpineservice-registry
+cd ~/alpineservice-registry && git checkout --detach 7412f0e
+sudo docker login ghcr.io -u MarcG-and
+sudo docker compose --env-file .env.example config --images
+
+for service in db web api; do
+  image="ghcr.io/marcg-and/alpineservice-${service}:1.0.0"
+  printf '\n%s\n' "$image"
+  sudo docker manifest inspect "$image" >/dev/null && printf 'Tag vorhanden\n'
+done
+
+sudo docker compose --env-file .env.example build --pull
+sudo docker compose --env-file .env.example push
+~~~
+
+| Schritt | Beobachtetes Ergebnis |
+| --- | --- |
+| Anmeldung | Docker meldete `Login Succeeded`. |
+| Ziel prüfen | Compose zeigte `alpineservice-db`, `alpineservice-web` und `alpineservice-api` unter `ghcr.io/marcg-and/` mit Tag `1.0.0`. |
+| Registry vor dem Push prüfen | GHCR meldete für alle drei Tags `manifest unknown`. |
+| Build | Alle drei Images wurden gebaut. Die Ausgabe zeigte dreimal `Built`. |
+| Push | Bei allen drei Images zeigte Docker `Pushed`. |
+| Übergabe | Marc verknüpfte die öffentlichen Packages mit dem Gruppenrepository und gab `Saathujan` bei allen drei die Rolle `Write`. |
+
+#### 10.2.2 Image-Digests der Version 1.0.1
 
 | Service | SHA256-Digest |
 |---|---|
