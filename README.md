@@ -47,9 +47,9 @@ und die Portfreigabe sind in Kapitel 4.3 dokumentiert.
 | 2 | Martin | Flask-API und Integration mit der Weboberfläche |
 | 3 | Marko | PostgreSQL, Schema, Rollen und persistente Daten |
 | 4 | Marc | Netzwerk, Secrets, Sicherheitsprüfungen und Netzwerkschemata |
-| 5 | Sathujan | Docker Compose, Images in der Registry und vollständiger Start |
-| 6 | Marco | Monitoring, Ressourcenlimits und Betriebsnachweise |
-| 7 | Niclas | Re-Deploy mit Sathujan, Fehlersuche und Nachprüfung |
+| 5 | Saathujan | Docker Compose, Images in der Registry und vollständiger Start |
+| 6 | Marco, Nicolas | Monitoring, Ressourcenlimits und Betriebsnachweise |
+| 7 | Nicolas, Marco | Re-Deploy mit Saathujan, Fehlersuche und Nachprüfung |
 | 8 | Alle | Schlussabnahme, Abgabe und Demo |
 
 Jede Person startet vom geprüften `main`, arbeitet im eigenen Branch,
@@ -75,6 +75,8 @@ Jeder Übergabeeintrag enthält Datum und Uhrzeit, Name, Commit-SHA,
 | 09.12.2026 (Dokumentationsnachtrag) | Marc Greub / 4 Netzwerk und Sicherheit | `04babba` (ZIP-Basis) | Vorhandene Schemata, Sicherheitsbefehle, Prüfstatus und Risikotabelle in der Dokumentation abgeglichen. | S01 und S02 für den bisherigen Prüfstand als **bestanden** nachgetragen. [Logisches Schema](evidence/network-logical.png), [Physisches Schema](evidence/network-physical.png) | Stand vor der Übernahme auf die Ubuntu-VM. |
 | 09.12.2026 | Marc Greub / 4 Sicherheit | `6383178` (README), `384a7ea` (Build-Kontexte) | README übernommen und drei `.dockerignore`-Dateien angelegt. | Compose-Konfiguration gültig. Build von `web`, `api` und `db` mit Tag `dockerignore-check` erfolgreich. | Erledigt. |
 | 09.12.2026, 14:07:30 und 14:11:54 MEZ | Marc Greub / 4 Sicherheit | `384a7ea` | S01 und S02 auf der Ubuntu-VM im Prüfprojekt `alpineservice-sicherheit` wiederholt. | **S01 und S02 bestanden**. [S01.txt](evidence/S01.txt), [S02.txt](evidence/S02.txt) | Erledigt. |
+| 09.12.2026, 10:15–11:28 MEZ | Nicolas Lehner / 6 Monitoring (mit Marco) | `834f79b`, `abbac05`; Merge `e6c04ff` (PR #10) | M02: Limits per `inspect`, Verbrauch im Leerlauf und unter Last. M03: Restart, Logs, `down`/`up` mit Ticketzählung. | **M02 und M03 bestanden**. api unter Last ca. 48 % CPU am Limit 0.50, 4117 Tickets nach Neuerstellung. [M02](evidence/06-monitoring/M02_limits.txt), [M03](evidence/06-monitoring/M03_logs.txt) | Belegnamen gemäss Konzept und Befehle in Kap. 11.4 angleichen (mit Marco). |
+| 09.12.2026, 00:02 (T01) und 10:16–10:19 MEZ (C02, C03) | Nicolas Lehner / 7 Re-Deploy (mit Saathujan) | `102b67d` | Release 1.0.1 aus GHCR auf der zweiten VM `m169-docker` (Ubuntu Server 24.04) ohne Build gestartet. | **T01, C02 und C03 bestanden**. Pull ohne Login, Digests identisch mit Kap. 10.2, Ticket nach Restart und Neuerstellung erhalten, nur `127.0.0.1:8080` veröffentlicht. [T01](evidence/T01.txt), [C02](evidence/C02.txt), [C03](evidence/C03.txt) | T02/T03 am Kettentag 10.12.2026. |
 
 ### Arbeitsjournal – Stufe 5 (Zwischenstand)
 
@@ -1665,10 +1667,10 @@ sudo docker compose ps
 | Test-ID | Beschreibung | Status |
 |---|---|---|
 | C01 | Syntax, Build und Start | BESTANDEN |
-| C02 | Registry-Push, Digests und Pull | OFFEN |
-| C03 | Re-Deploy auf zweiter VM | OFFEN |
+| C02 | Registry-Push, Digests und Pull | BESTANDEN ([C02.txt](evidence/C02.txt)) |
+| C03 | Re-Deploy auf zweiter VM | BESTANDEN ([C03.txt](evidence/C03.txt), [T01.txt](evidence/T01.txt)) |
 
-C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag `v1.0.1` wurde veröffentlicht und dem Build-Commit zugeordnet.
+C02 und C03 wurden am 09.12.2026 von Nicolas auf der zweiten VM `m169-docker` abgeschlossen: Pull ohne Login, Digests identisch mit Kapitel 10.2, Start ohne Build und Persistenz nach Neuerstellung (Ausgangslage in T01). Die Registry-Digests sind dokumentiert. Der Git-Release-Tag `v1.0.1` wurde veröffentlicht und dem Build-Commit zugeordnet.
 
 ## 11. Monitoring
 
@@ -1880,3 +1882,80 @@ docker compose start api web
 
 Danach Abnahmetest wiederholen (`/api/health`, Ticketliste).
 
+## 15. Troubleshooting
+
+**Verantwortlich:** Nicolas Lehner, Marco Sbroglia · **Branch:** `feature/troubleshooting`
+
+Störungen werden immer in derselben Reihenfolge untersucht: vom Symptom über
+Konfiguration, Status und Logs zur gezielt geprüften Hypothese. Geändert wird
+erst, wenn die Ursache belegt ist, und nur an der kleinsten nötigen Stelle.
+Alle Befehle aus der Repo-Wurzel (`~/alpineservice-portal`).
+
+### 15.1 Vorgehen in sieben Schritten
+
+| Schritt | Ziel | Befehle |
+| --- | --- | --- |
+| 1. Symptom und Schema | Betroffene Ebene bestimmen: Browser → `web` → `api` → `db` (Netzwerkschema Kap. 4) | `curl -sS -i http://127.0.0.1:8080/health`<br>`curl -sS -i http://127.0.0.1:8080/api/health` |
+| 2. Konfiguration | Ports, Netze, Image-Version und Secret-Mounts mit dem Konzept vergleichen | `docker compose config -q && echo OK`<br>`git status` und `git diff`<br>`cat .env` (enthält keine Secrets) |
+| 3. Status | Laufzustand, Health, Neustarts, Ressourcen | `docker compose ps -a`<br>`docker inspect --format '{{.Name}} {{.State.Status}} {{.State.Health.Status}} Restarts={{.RestartCount}} OOM={{.State.OOMKilled}}' $(docker compose ps -aq)`<br>`docker stats --no-stream $(docker compose ps -q)` |
+| 4. Logs | Vom Einstiegspunkt Richtung Datenbank lesen | `docker compose logs --since=10m web`<br>`docker compose logs --since=10m api`<br>`docker compose logs --since=10m db` |
+| 5. Hypothese prüfen | Vermutete Ursache gezielt testen, nichts wahllos ändern | Prüfungen in 15.2 |
+| 6. Korrektur | Kleinste nachvollziehbare Änderung, zuständige Person einbeziehen | `git diff`, Commit auf eigenem Branch, bei Image-Änderung neuer Release-Tag |
+| 7. Retest | Dieselbe Prüfung wiederholen und Gesamtfunktion prüfen | Health, POST und GET, Persistenz (`down` ohne `-v`, dann `up`), Portprüfung |
+
+### 15.2 Gezielte Prüfungen (Schritt 5)
+
+| Hypothese | Prüfung | Erwartung |
+| --- | --- | --- |
+| `web` erreicht `api` nicht | `docker compose exec web wget -qO- http://api:5000/api/health` | `{"status":"ok"}` |
+| `api` findet `db` nicht (DNS) | `docker compose exec api python -c "import socket; print(socket.gethostbyname('db'))"` | IP-Adresse im `backend-net` |
+| `db` nimmt keine Verbindungen an | `docker compose exec db pg_isready -h 127.0.0.1 -U postgres -d alpineservice` | `accepting connections` |
+| Abfrage in der Datenbank scheitert | `docker compose exec db psql -U postgres -d alpineservice -c 'SELECT 1'` | eine Zeile mit `1` |
+| Port 8080 belegt oder falsch gebunden | `sudo ss -ltnp '( sport = :8080 )'` und `docker ps --filter publish=8080` | nur `127.0.0.1:8080` durch `alpineservice-web-1` |
+| Falsche Image-Version | `docker compose images` | `ghcr.io/marcg-and/alpineservice-*:1.0.1` |
+| Secret fehlt oder ist nicht lesbar | `ls -l secrets/` | zwei Dateien mit `-r--r--r--` (Inhalt nie ausgeben) |
+| Container wegen RAM beendet | `docker inspect --format '{{.State.OOMKilled}}' <container>` | `false` |
+
+### 15.3 Grundregeln
+
+- Secrets nie ausgeben und nie in `evidence/` speichern. `docker inspect` nur mit `--format` verwenden.
+- Kein `docker system prune` und kein `docker compose down -v`. `-v` löscht das Volume `db-data` und damit alle Tickets. Ausnahme nur nach Backup (Kap. 13) und Absprache.
+- Bestehende Secrets nie neu erzeugen, solange das Volume existiert (Kap. 12.4).
+- Befehle und Ausgaben mit Zeitstempel sichern: `... 2>&1 | tee -a evidence/T02.txt`.
+- Häufige Störungen mit Sofortmassnahme stehen in Kapitel 12.5.
+
+### 15.4 Beobachtetes Umgebungsproblem
+
+Während der Messungen am 08./09.12.2026 erschienen in der VM-Konsole Kernelmeldungen
+`watchdog: BUG: soft lockup - CPU#0 stuck for …s`. Die VM reagierte in dieser Zeit
+nicht. Das deutet auf fehlende CPU-Zeit vom Host hin, nicht auf einen Fehler im Stack.
+Prüfen mit `sudo dmesg | grep -i "soft lockup"`. Massnahme: nur eine VM gleichzeitig
+betreiben, Energiesparmodus des Hosts deaktivieren und Messungen wiederholen, wenn
+eine solche Meldung währenddessen auftritt.
+
+## 16. Störungsprotokoll
+
+**Verantwortlich:** Nicolas Lehner, Marco Sbroglia
+
+### 16.1 Testprotokoll Stufe 7
+
+| ID / Datum / Person | Durchführung / Soll | Ist / Status / Beleg |
+| --- | --- | --- |
+| T01 / 08.–09.12.2026 / Nicolas | Ausgangslage der zweiten Maschine belegen, danach C03 ohne Build | `m169-docker` ohne Projektcontainer, -images und -volumes. Pull ohne Login mit identischen Digests (C02), Start ohne Build, Ticket nach Restart und Neuerstellung erhalten, nur `127.0.0.1:8080` veröffentlicht (C03) / BESTANDEN / [T01.txt](evidence/T01.txt), [C02.txt](evidence/C02.txt), [C03.txt](evidence/C03.txt) |
+| T02 / 10.12.2026 / Nicolas, Marco | Fehler der Lehrperson nach 15.1 untersuchen | OFFEN / `evidence/T02.txt` |
+| T03 / 10.12.2026 / Nicolas, Marco | Gleiche Fehlprüfung und Gesamtfunktion nach der Korrektur | OFFEN / `evidence/T03.txt` |
+
+Abweichung zum Konzept V1.2: Die zweite Maschine läuft mit Ubuntu Server 24.04
+statt Ubuntu Desktop. Alle Prüfungen erfolgten mit `curl`.
+
+### 16.2 Störung T02 (wird am Kettentag ausgefüllt)
+
+| Feld | Eintrag |
+| --- | --- |
+| Datum / Uhrzeit / Person | … |
+| Symptom / Auswirkung | … |
+| Hypothesen | … |
+| Prüfschritte / Befehle / Beobachtung | … |
+| Bestätigte Ursache | … |
+| Korrektur / Commit | … |
+| Retest / Ergebnis / Evidence | … |
