@@ -1,0 +1,37 @@
+M02 -Ressourcen und Limits
+2026-12-09T00:20:43+00:00
+m169-docker
+1215184
+== Konfiguration
+
+$ grep -n -E cpus|mem_limit compose.yaml
+12:    cpus: 0.25
+13:    mem_limit: 64m
+37:    cpus: 0.50
+38:    mem_limit: 256m
+58:    cpus: 0.50
+59:    mem_limit: 256m
+==Wirksame Limits
+
+$ docker inspect --format {{.Name}} NanoCpus={{.HostConfig.NanoCpus}} Memory={{.HostConfig.Memory}} 9711c38b993d16f347d1cbf92dacf9903ce0be9c0862c21669decc408e67134c 9e7b75aab598725f3fdfcdac494619bf1a1dec34d135c3a5c29472f643ef189e cf4e171ef4d5a56773d52e8e065aa9d67f9cf5d6f94fb0f3dae15845fb734523
+/alpineservice-api-1 NanoCpus=500000000 Memory=268435456
+/alpineservice-db-1 NanoCpus=500000000 Memory=268435456
+/alpineservice-web-1 NanoCpus=250000000 Memory=67108864
+==Leerlauf
+
+$ docker stats --no-stream 9711c38b993d16f347d1cbf92dacf9903ce0be9c0862c21669decc408e67134c 9e7b75aab598725f3fdfcdac494619bf1a1dec34d135c3a5c29472f643ef189e cf4e171ef4d5a56773d52e8e065aa9d67f9cf5d6f94fb0f3dae15845fb734523
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O       PIDS
+9711c38b993d   alpineservice-api-1   0.02%     46.3MiB / 256MiB    18.09%    252kB / 213kB     0B / 0B         3
+9e7b75aab598   alpineservice-db-1    0.00%     24.94MiB / 256MiB   9.74%     214kB / 249kB     418kB / 110MB   6
+cf4e171ef4d5   alpineservice-web-1   0.00%     4.77MiB / 64MiB     7.45%     2.37kB / 1.26kB   0B / 8.19kB     5
+Hinweis: VM zwischen Leerlauf- und Lastmessung neu gestartet (Test mit 2 vCPU verworfen, Messung  wieder mit 4 vCPU wie Leerlauf)
+vCPU aktuell: 4
+== Last: POST+GET-Schleife im Hintergrund
+
+$ docker stats --no-stream 9711c38b993d16f347d1cbf92dacf9903ce0be9c0862c21669decc408e67134c 9e7b75aab598725f3fdfcdac494619bf1a1dec34d135c3a5c29472f643ef189e cf4e171ef4d5a56773d52e8e065aa9d67f9cf5d6f94fb0f3dae15845fb734523
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O         PIDS
+9711c38b993d   alpineservice-api-1   47.96%    78.06MiB / 256MiB   30.49%    50.5MB / 63.3MB   75MB / 0B         4
+9e7b75aab598   alpineservice-db-1    36.13%    50.22MiB / 256MiB   19.62%    3.69MB / 49MB     65.3MB / 38.7MB   7
+cf4e171ef4d5   alpineservice-web-1   1.86%     11.84MiB / 64MiB    18.51%    52.2MB / 52MB     15.1MB / 8.19kB   5
+Bewertung: Unter Last erreicht api ca. 48 % CPU = Limit 0.50 CPU (Drosselung wirksam); db 36 % (< 50 %), web 2 % (< 25 %). RAM api 78/256 MiB, db 50/256 MiB, web 12/64 MiB, alle unter Limit. Tickets nach Lasttest: 4116.
+Ergebnis: Limits wirksam, Werte plausibel - BESTANDEN

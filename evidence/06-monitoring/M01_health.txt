@@ -1,0 +1,12 @@
+NAME                  IMAGE                                       COMMAND                  SERVICE   CREATED       STATUS                 PORTS
+alpineservice-api-1   ghcr.io/marcg-and/alpineservice-api:1.0.1   "gunicorn --bind 0.0…"   api       2 hours ago   Up 2 hours (healthy)   5000/tcp
+alpineservice-db-1    ghcr.io/marcg-and/alpineservice-db:1.0.1    "docker-entrypoint.s…"   db        2 hours ago   Up 2 hours (healthy)   5432/tcp
+alpineservice-web-1   ghcr.io/marcg-and/alpineservice-web:1.0.1   "/docker-entrypoint.…"   web       2 hours ago   Up 2 hours (healthy)   127.0.0.1:8080->8080/tcp
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O        PIDS
+13bf87b95a2e   alpineservice-web-1   0.00%     3.414MiB / 64MiB      5.33%     1.29kB / 126B    0B / 8.19kB      3
+0089cda0242a   alpineservice-api-1   0.05%     46.39MiB / 256MiB     18.12%    1.14MB / 976kB   8.19kB / 0B      3
+9e94b5ad886a   alpineservice-db-1    0.98%     24.52MiB / 256MiB     9.58%     978kB / 1.13MB   32.8kB / 121MB   6
+0b373252640a   m169net-web-1         0.00%     3.227MiB / 3.272GiB   0.10%     2.34kB / 126B    0B / 8.19kB      3
+e0f1871edb42   m169net-api-1         4.68%     3.672MiB / 3.272GiB   0.11%     5.92kB / 252B    0B / 16.4kB      3
+2dbf6523f305   m169-own              0.00%     3.312MiB / 3.272GiB   0.10%     3.48kB / 126B    0B / 16.4kB      3
+26b64b74724f   objective_gould       0.00%     3.426MiB / 3.272GiB   0.10%     3.68kB / 126B    0B / 24.6kB      3
