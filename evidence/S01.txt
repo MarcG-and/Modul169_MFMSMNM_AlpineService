@@ -1,0 +1,17 @@
+S01 - Netzwerk und Portbindung
+2026-12-09T14:07:30+01:00
+384a7ea82854ebc5e8911bab95952182a374c08a
+ok
+Web HTTP 200
+{"status":"ok"}
+
+API HTTP 200
+NAME                             IMAGE                                                 COMMAND                  SERVICE   CREATED              STATUS                        PORTS
+alpineservice-sicherheit-api-1   ghcr.io/marcg-and/alpineservice-api:s01-s02-384a7ea   "gunicorn --bind 0.0…"   api       About a minute ago   Up About a minute (healthy)   5000/tcp
+alpineservice-sicherheit-db-1    ghcr.io/marcg-and/alpineservice-db:s01-s02-384a7ea    "docker-entrypoint.s…"   db        About a minute ago   Up About a minute (healthy)   5432/tcp
+alpineservice-sicherheit-web-1   ghcr.io/marcg-and/alpineservice-web:s01-s02-384a7ea   "/docker-entrypoint.…"   web       About a minute ago   Up About a minute (healthy)   127.0.0.1:8080->8080/tcp
+alpineservice-sicherheit_frontend-net internal=false alpineservice-sicherheit-web-1 alpineservice-sicherheit-api-1
+alpineservice-sicherheit_backend-net internal=true alpineservice-sicherheit-db-1 alpineservice-sicherheit-api-1
+nc: bad address 'db'
+Exit-Code DB-Zugriff über DNS: 1
+Exit-Code DB-Zugriff über IP: 1

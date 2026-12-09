@@ -1,0 +1,24 @@
+S02 - Prozessrechte und Secrets
+2026-12-09T14:11:54+01:00
+384a7ea82854ebc5e8911bab95952182a374c08a
+
+Dienst: web
+Uid:	101	101	101	101
+NoNewPrivs:	1
+/alpineservice-sicherheit-web-1 privileged=false security=["no-new-privileges:true"]
+
+
+Dienst: api
+Uid:	10001	10001	10001	10001
+NoNewPrivs:	1
+/alpineservice-sicherheit-api-1 privileged=false security=["no-new-privileges:true"]
+/run/secrets/db_app_password RW=false
+
+
+Dienst: db
+Uid:	70	70	70	70
+NoNewPrivs:	1
+/alpineservice-sicherheit-db-1 privileged=false security=["no-new-privileges:true"]
+/run/secrets/db_admin_password RW=false
+/run/secrets/db_app_password RW=false
+/var/lib/postgresql/data RW=true

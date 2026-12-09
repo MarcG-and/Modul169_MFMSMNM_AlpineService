@@ -72,7 +72,9 @@ Jeder Übergabeeintrag enthält Datum und Uhrzeit, Name, Commit-SHA,
 | 07.12.2026, 10:26–10:27 MEZ | Marc Greub / 4 Sicherheit | `fe4ed5a` | Git-Ignore-Regeln, SQL-Parameter und Textausgabe im Browser geprüft. | **S03 bestanden**. POST `201`, GET `200` und Testticket mit wörtlich angezeigten HTML-Tags. [S03.txt](evidence/S03.txt) | Ergebnis gehört zum isolierten Teststack. |
 | 07.12.2026, 15:42–15:43 MEZ | Saathujan / 5 Compose-Vorprüfung | `dfffdb39` | Portfreigaben, Netztrennung, Prozessrechte und Secret-Mounts am Compose-Stack mit Tag `1.0.0` geprüft. | Messwerte zu S01 und S02. [S01-Vorprüfung](evidence/S01-precheck.txt), [S02-Vorprüfung](evidence/S02-precheck.txt) | Nachprüfung des aktuellen Standes auf Marcs VM ausstehend. |
 | 07.12.2026 | Marc Greub / Registry-Übergabe | `7412f0e` (Build-Stand) | Images für `web`, `api` und `db` gebaut und erstmals mit Tag `1.0.0` zu GHCR gepusht. Packages veröffentlicht, mit dem Gruppenrepository verknüpft und Saathujan `Write` erteilt. | Drei Images `Built` und `Pushed`. Befehle und Ergebnisse in [Kapitel 10.2.1](#1021-erstveröffentlichung-der-version-100-durch-marc). | Übergabe erfolgt. Version `1.0.1` wurde anschliessend von Saathujan veröffentlicht. |
-| 09.12.2026 (Dokumentationsnachtrag) | Marc Greub / 4 Netzwerk und Sicherheit | `04babba` (ZIP-Basis) | Vorhandene Schemata, Sicherheitsbefehle, Prüfstatus und Risikotabelle in der Dokumentation abgeglichen. | S01 und S02 für den bisherigen Prüfstand als **bestanden** nachgetragen. [Logisches Schema](evidence/network-logical.png), [Physisches Schema](evidence/network-physical.png) | README-Übernahme, Ergänzung der Build-Kontexte und Nachprüfung des aktuellen Arbeitsstands auf Marcs Ubuntu-VM ausstehend. |
+| 09.12.2026 (Dokumentationsnachtrag) | Marc Greub / 4 Netzwerk und Sicherheit | `04babba` (ZIP-Basis) | Vorhandene Schemata, Sicherheitsbefehle, Prüfstatus und Risikotabelle in der Dokumentation abgeglichen. | S01 und S02 für den bisherigen Prüfstand als **bestanden** nachgetragen. [Logisches Schema](evidence/network-logical.png), [Physisches Schema](evidence/network-physical.png) | Stand vor der Übernahme auf die Ubuntu-VM. |
+| 09.12.2026 | Marc Greub / 4 Sicherheit | `6383178` (README), `384a7ea` (Build-Kontexte) | README übernommen und drei `.dockerignore`-Dateien angelegt. | Compose-Konfiguration gültig. Build von `web`, `api` und `db` mit Tag `dockerignore-check` erfolgreich. | Erledigt. |
+| 09.12.2026, 14:07:30 und 14:11:54 MEZ | Marc Greub / 4 Sicherheit | `384a7ea` | S01 und S02 auf der Ubuntu-VM im Prüfprojekt `alpineservice-sicherheit` wiederholt. | **S01 und S02 bestanden**. [S01.txt](evidence/S01.txt), [S02.txt](evidence/S02.txt) | Erledigt. |
 
 ### Arbeitsjournal – Stufe 5 (Zwischenstand)
 
@@ -1180,17 +1182,15 @@ Der erste Registry-Push und die tatsächlich verwendeten Befehle sind in
 
 ### 8.4 Sicherheitsprüfungen
 
-Der Nachtrag vom 09.12.2026 erfasst S01 und S02 als bestanden für den
-bisherigen Prüfstand. Die Vorprüfungswerte stammen vom 07.12.2026 aus
-dem Compose-Stack mit Tag `1.0.0` und Commit `dfffdb39`. S03 wurde separat
-auf Commit `fe4ed5a` geprüft. Die Nachprüfung des aktuellen Arbeitsstands
-auf Marcs Ubuntu-VM steht aus. Der zugrunde liegende Projekt-ZIP-Stand
-hat den Commit `04babba`.
+Marc wiederholte S01 und S02 am 09.12.2026 auf der Ubuntu-VM
+mit Commit `384a7ea`. S01 begann um 14:07:30 Uhr MEZ, S02 um
+14:11:54 Uhr MEZ. Die Vorprüfung gehört zu `dfffdb39` und
+S03 zum separat geprüften Commit `fe4ed5a`.
 
-| ID | Soll-Ergebnis | Ist-Ergebnis am bisherigen Prüfstand | Status | Beleg |
+| ID | Soll-Ergebnis | Ist-Ergebnis | Status | Beleg |
 | --- | --- | --- | --- | --- |
-| S01 | Web-Healthcheck liefert HTTP 200. Nur `web` veröffentlicht `127.0.0.1:8080`. Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Zugriff von `web` auf `db:5432` scheitert. | HTTP 200 am lokalen Web-Endpunkt. Nur `web` hat eine Host-Portbindung. `frontend-net` enthält `web` und `api`. `backend-net` ist intern und enthält `api` und `db`. Die direkten DB-Tests über DNS und IP endeten mit Exit-Code `1`. | **BESTANDEN** am bisherigen Prüfstand | [S01-Vorprüfung](evidence/S01-precheck.txt) |
-| S02 | Dienste laufen ohne Root-Rechte. Alle drei Container verwenden `no-new-privileges`. Die Secret-Mounts entsprechen Kapitel 8.2 und sind schreibgeschützt. | `web` mit UID `101`, `api` mit UID `10001` und PostgreSQL mit UID `70`. Alle drei Container meldeten `no-new-privileges:true`. `web` hat keine Secrets, `api` hat das App-Secret und `db` hat beide Secrets. Alle Secret-Mounts zeigten `RW=false`. | **BESTANDEN** am bisherigen Prüfstand | [S02-Vorprüfung](evidence/S02-precheck.txt) |
+| S01 | Web-Healthcheck liefert HTTP 200. Nur `web` veröffentlicht `127.0.0.1:8080`. Netzmitgliedschaften entsprechen Kapitel 4. Ein direkter Zugriff von `web` auf `db:5432` scheitert. | Web und API HTTP `200`. Einzige Host-Freigabe `127.0.0.1:8080` für `web`. Netzzuordnung wie in Kapitel 4 und Backend `internal=true`. DB-Direktzugriff per DNS und IP je Exit-Code `1`. | **BESTANDEN** | [S01.txt](evidence/S01.txt) |
+| S02 | Dienste laufen ohne Root-Rechte. Alle drei Container verwenden `no-new-privileges`. Die Secret-Mounts entsprechen Kapitel 8.2 und sind schreibgeschützt. | UIDs `101`, `10001` und `70`. Alle Dienste mit `NoNewPrivs: 1` und `privileged=false`. Web ohne Secrets, API mit App-Secret, DB mit Admin- und App-Secret. Alle Secret-Mounts `RW=false`. | **BESTANDEN** | [S02.txt](evidence/S02.txt) |
 | S03 | Passwortdateien werden ignoriert. Die API speichert Eingaben als Text und das Web-UI zeigt sie wörtlich an. | Am 07.12.2026 geprüft. Unter `secrets/` ist nur `.gitkeep` versioniert. POST lieferte HTTP 201, GET lieferte HTTP 200 mit dem unveränderten Ticket `1`. Der Browser zeigte `<b>Hinweis</b>` mit sichtbaren Tags. Die Quellcodeprüfung bestätigte SQL-Parameter und `textContent`. | BESTANDEN | [S03.txt](evidence/S03.txt) |
 
 #### 8.4.1 S01 Netzwerk und Portbindung
@@ -1260,17 +1260,16 @@ geprüften Git-Ignore-Regeln sowie der bestandene Sicherheitsnachweis
 [S03.txt](evidence/S03.txt). Sathujan übernimmt die Netzwerk- und
 Secret-Zuordnung für Docker Compose gemäss Umsetzungskonzept.
 
-**Ausstehende Arbeiten**
+**Abschluss der Sicherheitsprüfung**
 
-| Arbeit | Geplanter Nachweis |
-| --- | --- |
-| Ergänzte README auf den Arbeitsbranch in der Ubuntu-VM übernehmen. | Geprüfter README-Diff und Dokumentationscommit. |
-| Build-Kontexte mit `.dockerignore` ergänzen und die drei Images bauen. | Build-Ausgabe gemäss Kapitel 8.8 und eigener Commit. |
-| S01 und S02 auf dem aktuellen Arbeitsstand wiederholen. | `evidence/S01.txt` und `evidence/S02.txt` mit Zeitstempel und geprüftem Commit. Arbeitsjournal und Ergebnisübersicht anhand der Ausgaben ergänzen. |
+Die README und die Build-Kontexte wurden auf der Ubuntu-VM übernommen.
+S01 und S02 sind am Commit `384a7ea` bestanden.
+[S01.txt](evidence/S01.txt), [S02.txt](evidence/S02.txt)
 
 ### 8.6 Nachprüfung auf der Ubuntu-VM
 
-**Status: AUSSTEHEND.** Der untenstehende Ablauf ist für die Nachprüfung vorbereitet.
+**Status: BESTANDEN.** Marc führte S01 und S02 am 09.12.2026 auf
+der Ubuntu-VM am Commit `384a7ea` aus. Der Ablauf bleibt reproduzierbar.
 
 #### Prüfstand vorbereiten
 
@@ -1393,16 +1392,16 @@ Befehlsreferenzen [Docker network inspect](https://docs.docker.com/reference/cli
 | R1 | Web, API oder Datenbank sind über unerwartete Host-Ports erreichbar. | Nur der Webdienst ist über `127.0.0.1:8080` veröffentlicht. API und Datenbank verwenden ihre Container-Ports. | S01 prüft HTTP-Zugriff und Host-Portbindungen. [S01-Vorprüfung](evidence/S01-precheck.txt) |
 | R2 | Der Web-Container kann direkt auf PostgreSQL zugreifen. | Zwei Netze trennen Web- und Datenbankdienst. Nur die API ist in beiden Netzen. `backend-net` ist intern. | S01 prüft Netzmitgliedschaften und den direkten DB-Zugriff per DNS und IP. [S01-Vorprüfung](evidence/S01-precheck.txt) |
 | R3 | Anwendungsprozesse laufen mit zu hohen Rechten. | NGINX, Gunicorn und PostgreSQL laufen mit eigenen UIDs. Für alle Dienste ist `no-new-privileges:true` gesetzt. | S02 prüft Prozess-UIDs und die Sicherheitsoption. [S02-Vorprüfung](evidence/S02-precheck.txt) |
-| R4 | Passwortdateien gelangen in Git, einen Build-Kontext oder einen unbeteiligten Container. | `.gitignore` schützt die lokalen Passwortdateien und `.env` vor versehentlichem Hinzufügen. Compose bindet die benötigten Secrets je Dienst schreibgeschützt ein. Ergänzende `.dockerignore`-Dateien sind für die Build-Kontexte vorbereitet. | S02 prüft Secret-Mounts, S03 die Git-Regeln. Build mit `.dockerignore` steht aus. [S02-Vorprüfung](evidence/S02-precheck.txt), [S03.txt](evidence/S03.txt) |
+| R4 | Passwortdateien gelangen in Git, einen Build-Kontext oder einen unbeteiligten Container. | `.gitignore` schützt die lokalen Passwortdateien und `.env` vor versehentlichem Hinzufügen. Compose bindet die benötigten Secrets je Dienst schreibgeschützt ein. Die drei `.dockerignore`-Dateien begrenzen die Build-Kontexte. | S02 prüft Secret-Mounts, S03 die Git-Regeln. Der Build mit `.dockerignore` war erfolgreich. [S02-Vorprüfung](evidence/S02-precheck.txt), [S03.txt](evidence/S03.txt) |
 | R5 | Benutzereingaben werden als SQL oder HTML interpretiert. | Die API verwendet SQL-Parameter. Die Weboberfläche gibt Ticketfelder mittels `textContent` aus. | S03 prüft Quellcode, API und Browser mit einem fiktiven Ticket. [S03.txt](evidence/S03.txt) |
 | R6 | Tickets gehen bei der Neuerstellung eines Containers oder bei Datenverlust verloren. | PostgreSQL verwendet `db-data`. Das Team dokumentiert Backup und Restore anhand einer separaten Testdatenbank. | D02 prüft Persistenz, D03 den Restore. [D02.txt](evidence/D02.txt), [D03.txt](evidence/D03.txt) |
 | R7 | Unberechtigte Personen publizieren Images oder ein bestehendes Release wird überschrieben. | GHCR-Schreibrechte wurden gezielt pro Package vergeben. Das Team verwendet versionierte Tags und dokumentiert Image-Digests. | Der erste Push ist in Kapitel 10.2.1 protokolliert. C02 belegt Push und Digests für `1.0.1`. Die Pull-Prüfung steht aus. [GHCR-Digests](evidence/14_GHCR_Image_Digests.png) |
 
 ### 8.8 Build-Kontexte absichern
 
-**Stand: vorbereitet.** Die drei nachstehenden Dateien sind in dieser
-Dokumentationsfassung beschrieben. Das Anlegen und der Build auf Marcs
-Ubuntu-VM stehen aus.
+**Stand: umgesetzt und geprüft.** Marc legte alle drei Dateien an und
+baute `web`, `api` und `db` am 09.12.2026 erfolgreich mit Tag
+`dockerignore-check`. Die Dateien sind im Commit `384a7ea` enthalten.
 
 Compose baut mit den Kontexten `./web`, `./api` und `./db`. Docker liest
 die jeweilige `.dockerignore` im Wurzelordner des Kontexts. Die Regeln
