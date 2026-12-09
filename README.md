@@ -1358,6 +1358,179 @@ sudo docker compose ps
 
 C02 und C03 werden gemeinsam mit Nicolas abgeschlossen. Die Registry-Digests sind dokumentiert. Der Git-Release-Tag `v1.0.1` wurde veröffentlicht und dem Build-Commit zugeordnet.
 
+## 11. Monitoring
+
+**Verantwortlich:** Marco Sbroglia, Nicolas Lehner · **Branch:** `feature/monitoring`
+
+### 11.1 Healthchecks
+
+Jeder Dienst prüft sich alle 10 Sekunden selbst. Nach 5 Fehlversuchen
+gilt der Container als `unhealthy`. Die Startreihenfolge `db` → `api` →
+`web` wird über `depends_on` mit `condition: service_healthy` gesteuert.
+
+| Dienst | Prüfung im Container | Gesund, wenn | Startzeit |
+| --- | --- | --- | ---: |
+| `web` | `wget` auf `http://127.0.0.1:8080/health` | HTTP 200 | 10 s |
+| `api` | Python-Aufruf auf `http://127.0.0.1:5000/api/health` | HTTP 200 (`{"status":"ok"}`) | 15 s |
+| `db` | `pg_isready -U postgres -d alpineservice` | Datenbank nimmt Verbindungen an | 30 s |
+
+Alle Dienste: `interval: 10s`, `timeout: 3s`, `retries: 5`.
+Ist die Datenbank nicht erreichbar, liefert `/api/health` HTTP 503 und
+`api` wird nach rund 50 Sekunden `unhealthy` (siehe A03).
+
+### 11.2 Ressourcenlimits
+
+| Dienst | CPU-Limit | RAM-Limit | Gemessen (Leerlauf) | Begründung |
+| --- | ---: | ---: | ---: | --- |
+| `web` | 0.25 | 64 MiB | ca. 3 MiB | NGINX liefert nur statische Dateien aus und leitet weiter. |
+| `api` | 0.50 | 256 MiB | ca. 46 MiB | Python mit Gunicorn braucht am meisten RAM, Reserve für Lastspitzen. |
+| `db` | 0.50 | 256 MiB | ca. 25 MiB | PostgreSQL braucht Puffer für Abfragen, Reserve für wachsende Daten. |
+| **Total** | **1.25** | **576 MiB** | **ca. 74 MiB** | Passt auf eine kleine VM mit 2 vCPU. |
+
+Unter Last lief `api` mit rund 48 % CPU an ihrem Limit von 0.50. Das Limit greift also.
+Die Limits verhindern, dass ein fehlerhafter Dienst die ganze VM blockiert.
+Überschreitet ein Container sein RAM-Limit, beendet ihn der Kernel.
+`restart: unless-stopped` startet ihn danach automatisch neu.
+
+### 11.3 Logs
+
+Alle Dienste schreiben ihre Logs auf die Standardausgabe. Docker speichert
+sie mit dem Log-Treiber `json-file`. Die Logs werden mit
+`docker compose logs` gelesen (Befehle in Kapitel 12.2).
+Passwörter erscheinen nicht in den Logs.
+
+### 11.4 Testbefehle
+
+Alle Befehle aus der Repo-Wurzel bei laufendem Stack.
+
+```bash
+mkdir -p evidence/06-monitoring
+```
+
+#### M01 – Healthchecks (Marco)
+
+```bash
+{
+  date
+  sudo docker compose ps --format "table {{.Service}}\t{{.Status}}"
+  curl -fsS -i http://127.0.0.1:8080/health; echo
+  curl -fsS -i http://127.0.0.1:8080/api/health; echo
+} 2>&1 | tee evidence/06-monitoring/M01_health.txt
+```
+
+#### M02 – Ressourcenlimits (Nicolas)
+
+```bash
+{
+  date
+  sudo docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+  for c in $(sudo docker compose ps -q); do
+    sudo docker inspect --format '{{.Name}} RAM={{.HostConfig.Memory}} CPU={{.HostConfig.NanoCpus}} Restart={{.HostConfig.RestartPolicy.Name}}' "$c"
+  done
+} 2>&1 | tee evidence/06-monitoring/M02_limits.txt
+```
+
+`RAM` steht in Bytes (`67108864` = 64 MiB, `268435456` = 256 MiB),
+`CPU` in Nano-CPUs (`250000000` = 0.25, `500000000` = 0.50).
+
+#### M03 – Logs (Nicolas)
+
+```bash
+{
+  date
+  sudo docker compose logs --tail 15 web
+  sudo docker compose logs --tail 15 api
+  sudo docker compose logs --tail 15 db
+} 2>&1 | tee evidence/06-monitoring/M03_logs.txt
+```
+
+### 11.5 Testprotokoll
+
+| ID / Datum / Person | Befehl / Soll | Ist / Status / Beleg |
+| --- | --- | --- |
+| M01 / 08.12.2026 / Marco | `docker compose ps` → alle 3 Dienste `healthy`; `/health` und `/api/health` → HTTP 200 | Alle 3 healthy, beide HTTP 200 / BESTANDEN / [M01_health.txt](evidence/06-monitoring/M01_health.txt) |
+| M02 / 09.12.2026 / Nicolas | Limits gemäss 11.2 aktiv, Verbrauch unter Limit, Restart `unless-stopped` | Limits per inspect bestätigt, api unter Last ca. 48 % CPU am Limit 0.50 / BESTANDEN / [M02_limits.txt](evidence/06-monitoring/M02_limits.txt) |
+| M03 / 09.12.2026 / Nicolas | Logs aller 3 Dienste lesbar, Restart und down/up ohne Datenverlust | Logs lesbar, nach down/up 4117 Tickets erhalten / BESTANDEN / [M03_logs.txt](evidence/06-monitoring/M03_logs.txt) |
+
+### 11.6 Übergabe
+
+**Absender:** Marco Sbroglia · **Empfänger:** Nicolas Lehner (Stufe 7)
+
+Übergeben werden die geprüften Healthchecks, Limits und Logbefehle sowie
+die Betriebsanleitung in Kapitel 12. Nicolas nutzt diese Befehle für
+Re-Deploy (C02/C03) und Störungsanalyse.
+
+Offene Punkte:
+
+- Log-Rotation (`logging: max-size`) ist noch nicht in `compose.yaml`
+  gesetzt. Für den Schulbetrieb reicht der Standard.
+
+## 12. Betrieb
+
+**Verantwortlich:** Marco Sbroglia · Alle Befehle aus der Repo-Wurzel.
+
+### 12.1 Starten, Stoppen, Status
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Starten | `sudo docker compose up -d --wait` |
+| Status | `sudo docker compose ps` |
+| Stoppen (Daten bleiben) | `sudo docker compose down` |
+| Einen Dienst neu starten | `sudo docker compose restart api` |
+| Webseite prüfen | `curl -fsS http://127.0.0.1:8080/api/health` |
+
+**Achtung:** Nie `docker compose down -v` verwenden. `-v` löscht das
+Volume `db-data` und damit alle Tickets.
+
+### 12.2 Logs und Ressourcen
+
+| Aufgabe | Befehl |
+| --- | --- |
+| Logs aller Dienste | `sudo docker compose logs --tail 50` |
+| Logs live verfolgen | `sudo docker compose logs -f api` (Ende mit `Ctrl+C`) |
+| RAM und CPU | `sudo docker stats --no-stream` |
+| Health-Details | `sudo docker inspect --format '{{json .State.Health}}' alpineservice-api-1` |
+
+### 12.3 Update auf eine neue Version
+
+Die Version steht in `.env` unter `APP_VERSION`.
+
+```bash
+nano .env                    # z. B. APP_VERSION=1.0.1
+sudo docker compose pull
+sudo docker compose up -d --no-build --wait
+sudo docker compose images   # zeigt die laufende Version
+```
+
+Rollback: In `.env` die alte Version eintragen und die letzten zwei
+Befehle wiederholen. Die Daten im Volume bleiben erhalten.
+Vor einem Update ein Backup erstellen (Kapitel 13.1).
+
+### 12.4 Secrets erzeugen
+
+Nur bei einer Neuinstallation ohne bestehendes Volume `db-data`
+(Details Kapitel 9.3):
+
+```bash
+mkdir -p secrets && chmod 0700 secrets
+(umask 077; openssl rand -hex 32 | tr -d '\n' > secrets/db_admin_password; openssl rand -hex 32 | tr -d '\n' > secrets/db_app_password)
+chmod 0444 secrets/db_admin_password secrets/db_app_password
+```
+
+Bestehende Secrets nie neu erzeugen, sonst passt das Passwort nicht mehr
+zur Datenbank im Volume.
+
+### 12.5 Häufige Störungen
+
+| Symptom | Ursache | Lösung |
+| --- | --- | --- |
+| `port is already allocated` (8080) | Ein anderer Container belegt Port 8080 | `sudo docker ps --filter publish=8080` zeigt ihn, dann `sudo docker stop <name>` und neu starten |
+| Port 8080 belegt, aber kein Container | Anderes Programm auf dem Host | `sudo ss -ltnp \| grep 8080` zeigt das Programm |
+| Dienst bleibt `unhealthy` | Abhängiger Dienst fehlt oder Fehler im Dienst | `sudo docker compose logs <dienst>` lesen, zuerst `db` prüfen |
+| Fehler `secret ... not found` | Datei in `secrets/` fehlt | Secrets gemäss 12.4 erzeugen |
+| `api` meldet `database_unavailable` | `db` gestoppt oder nicht gesund | `sudo docker compose ps`, dann `sudo docker compose start db` |
+| Container startet immer wieder neu | RAM-Limit überschritten | `sudo docker inspect --format '{{.State.OOMKilled}}' <container>`, Limit prüfen |
+
 
 ## 13. Backup/Restore
 
@@ -1394,3 +1567,4 @@ docker compose start api web
 ```
 
 Danach Abnahmetest wiederholen (`/api/health`, Ticketliste).
+
